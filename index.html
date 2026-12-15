@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Skillaz AI — прототип LMS</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <nav class="demo-toolbar" aria-label="Сценарии прототипа">
+    <label><span>Раздел</span><select id="demo-section" aria-label="Раздел прототипа"></select></label>
+    <label><span>Сценарий</span><select id="demo-scenario" aria-label="Сценарий прототипа"></select></label>
+    <button id="demo-back" type="button" class="button small square tertiary" aria-label="Предыдущий сценарий" title="Предыдущий сценарий"><span class="icon"></span></button>
+    <button id="demo-next" type="button" class="button small square tertiary" aria-label="Следующий сценарий" title="Следующий сценарий"><span class="icon"></span></button>
+    <div class="demo-devices" role="group" aria-label="Устройство">
+      <label title="Десктоп">
+        <input id="device-desktop" type="radio" name="device" aria-label="Десктоп" checked>
+        <span class="icon" aria-hidden="true" style="--icon:url(assets/device-desktop.svg)"></span>
+      </label>
+      <label title="Мобильный">
+        <input id="device-mobile" type="radio" name="device" aria-label="Мобильный">
+        <span class="icon" aria-hidden="true" style="--icon:url(assets/device-mobile.svg)"></span>
+      </label>
+    </div>
+  </nav>
+  <div class="device-stage"><div class="device-frame"><div id="app"></div></div></div>
+  <div id="announce" class="sr-only" aria-live="polite"></div>
+</body>
+</html>
