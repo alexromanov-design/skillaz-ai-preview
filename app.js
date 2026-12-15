@@ -366,7 +366,7 @@ app.addEventListener('click', event => {
     }
     case 'copy': {
       if (message?.role !== 'assistant') break;
-      const text = [message.title, message.text, ...(message.steps || []).map((step, i) => (i + 1) + '. ' + step), ...(message.ids || []).map(id => materials[id].title)].filter(Boolean).join('\n');
+      const text = [message.title, message.text, ...(message.steps || []).map((step, i) => (i + 1) + '. ' + step)].filter(Boolean).join('\n');
       navigator.clipboard.writeText(text).then(() => {
         if (state.chat?.messages[Number(detail)] !== message) return;
         message.copied = true;

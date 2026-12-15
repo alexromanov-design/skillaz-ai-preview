@@ -378,7 +378,7 @@ function start(chat) {
   const groups = [
     chat.hasAdaptation !== false && ['compass', 'Разобраться с адаптацией', expanded === 'adaptation', [['Что мне сделать сегодня','adapt:today'], ['Покажи сводку','adapt:summary'], ['Объясни мою задачу','adapt:task']]],
     ['ds-search', 'Найти материалы', expanded === 'search', [['Найди материал по описанию','draft:description'], ['Найди инструкцию','draft:instruction'], ['Найди обучение','draft:learning'], ['Собери материалы по теме','draft:collection']]],
-    ['menu-learning', 'Помощь с обучением и развитием', expanded === 'tutor', [['Объясни проще','quick:explain'], ['Покажи рабочий пример','quick:example'], ['Дай упражнение','quick:practice'], ['Посоветуй обучение','draft:learning'], ['Помоги составить план действий','draft:plan']]]
+    ['menu-learning', 'Помочь с обучением и развитием', expanded === 'tutor', [['Объясни проще','quick:explain'], ['Покажи рабочий пример','quick:example'], ['Дай упражнение','quick:practice'], ['Посоветуй обучение','draft:learning'], ['Помоги составить план действий','draft:plan']]]
   ].filter(Boolean);
   return `<section class="start welcome">
     <div class="hero-icon"><img src="assets/ai-trigger.svg" alt=""></div>
