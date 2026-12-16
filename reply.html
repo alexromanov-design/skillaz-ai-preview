@@ -65,6 +65,9 @@
       .line { padding-inline: 42px 10px; }
       .line::before { width: 28px; }
     }
+    #times { display: grid; grid-template-columns: repeat(3, 1fr); flex: 1; }
+    #times button { padding: 6px 2px; font-size: clamp(12px, 3.5vw, 14px); }
+    #preview .assistant-panel { height: 562px; }
     #metrics { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 500; }
     #code { max-height: 570px; }
   </style>
@@ -75,14 +78,19 @@
     <div class="columns">
       <section aria-label="Превью чата">
         <div class="bar">
-          <div class="choices" id="times" role="group" aria-label="Длина ответа">
-            <button aria-pressed="true">Короткий ответ</button>
-            <button aria-pressed="false">Длинный ответ</button>
+          <div class="choices" id="times" role="group" aria-label="Примеры ответа">
+            <button aria-pressed="true">Короткий</button>
+            <button aria-pressed="false">Длинный</button>
+            <button aria-pressed="false">Список</button>
+            <button aria-pressed="false">Карточки</button>
+            <button aria-pressed="false">Источники</button>
+            <button aria-pressed="false">Уточнение</button>
           </div>
           <button class="tool" id="toggle" aria-label="Пауза" data-state="pause"></button>
         </div>
         <div id="preview"></div>
         <div id="metrics" aria-live="polite"></div>
+        <p class="note" id="detail"></p>
         <p class="note">Каждое слово плавно появляется за 145 мс с замедлением к концу. Следующее слово начинает появляться не позднее чем через 62 мс. С 33 слов интервал сокращается.</p>
         <p class="note">При включённом сокращении движения весь текст виден сразу.</p>
       </section>
@@ -100,13 +108,33 @@
   </main>
   <script type="module">
     import { panel } from './views.js';
+    import { answerSources, returnsSearchReply } from './model.js';
+    import { setupSources } from './source-popovers.js';
     const preview = document.querySelector('#preview');
     const toggle = document.querySelector('#toggle');
+    setupSources(preview);
+    const search = 'Найди материал по возвратам';
     const examples = [
       ['Как найти памятку по возвратам?',
         'Открой курс «Возвраты в магазине». В разделе «Материалы» выбери файл «Памятка по возврату.pdf».'],
       ['Как подготовиться к первой смене на кассе?',
-        'Начни с курса «Возвраты в магазине». Посмотри, как кассир находит покупку в журнале продаж, и обрати внимание, какие вопросы он задаёт покупателю.\n\nЗатем открой памятку по возвратам и попробуй объяснить порядок действий своими словами. Представь, что покупатель помнит только примерную дату покупки. Что ты уточнишь в первую очередь?\n\nПопроси наставника разыграть с тобой эту ситуацию. После тренировки сверь свои действия с памяткой и отметь, какие шаги стоит повторить.']
+        'Начни с курса «Возвраты в магазине». Посмотри, как кассир находит покупку в журнале продаж, и обрати внимание, какие вопросы он задаёт покупателю.\n\nЗатем открой памятку по возвратам и попробуй объяснить порядок действий своими словами. Представь, что покупатель помнит только примерную дату покупки. Что ты уточнишь в первую очередь?\n\nПопроси наставника разыграть с тобой эту ситуацию. После тренировки сверь свои действия с памяткой и отметь, какие шаги стоит повторить.'],
+      ['Как подготовиться к тренировке?', { steps: [
+        'Открой памятку по возвратам и прочитай порядок действий.',
+        'Закрой памятку и попробуй объяснить порядок действий своими словами.',
+        'Сверь ответ с памяткой и повтори пропущенные шаги.'
+      ] }, 'Номер пункта появляется вместе с первым словом.'],
+      [search, returnsSearchReply('short'),
+        'Через 40 мс после текста появляются карточки. Каждая проявляется за 200 мс, интервал между началами — 90 мс.'],
+      ['Как оформить возврат без чека?', {
+        steps: [
+          'Уточните у покупателя дату покупки.',
+          'Найдите покупку в журнале продаж по дате. Если совпадений несколько, уточните сумму или название товара. Перед оформлением возврата сверьте данные покупки.',
+          'Если покупку найти не удалось, обратитесь к старшему кассиру.'
+        ], ...answerSources('answer')
+      }, 'Ссылки появляются с последним словом пункта. Наведи курсор на номер или «+3», чтобы увидеть источники.'],
+      [search, returnsSearchReply(),
+        'После карточек появляются «Показать все», вопрос и варианты ответа. Панель действий появляется последней. Выбери вариант, чтобы продолжить диалог.']
     ];
     let selected = 0;
     let run = 0;
@@ -168,19 +196,40 @@ const total = words.length
       toggle.setAttribute('aria-label', { pause: 'Пауза', play: 'Продолжить', repeat: 'Повторить' }[state]);
     }
 
-    async function play(index) {
+    async function play(index, refinement, expanded = false) {
       const current = ++run;
       selected = index;
-      const [query, text] = examples[index];
-      const reply = { text };
-      const messages = [{ role: 'user', text: query }, reply];
-      preview.innerHTML = panel({ messages }, { draft: '', reveal: new Set([reply]) });
-      preview.querySelectorAll('button, form').forEach(element => element.inert = true);
-      const words = preview.querySelectorAll('.reply-word');
-      const interval = parseInt(words[1].style.getPropertyValue('--reply-delay'), 10);
-      const total = (words.length - 1) * interval + 145;
+      const [query, content, detail] = examples[index];
+      const initial = typeof content === 'string' ? { text: content } : { ...content };
+      const messages = [{ role: 'user', text: query }, initial];
+      if (expanded) initial.expanded = true;
+      if (refinement) {
+        initial.clarified = true;
+        const label = initial.clarification.find(([key]) => key === refinement)[1];
+        messages.push({ role: 'user', text: label }, returnsSearchReply(refinement));
+      }
+      const reply = messages.at(-1);
+      const text = reply.text || reply.steps.join('\n\n');
+      preview.innerHTML = panel({ messages }, { draft: '', reveal: new Set(expanded ? [] : [reply]) });
+      preview.querySelectorAll('.message-actions [data-action], form').forEach(el => el.inert = true);
+      preview.querySelectorAll('a').forEach(link => {
+        link.href = './index.html' + link.search + link.hash;
+        link.target = '_blank';
+        link.rel = 'noopener';
+      });
+      const scroll = preview.querySelector('.chat-scroll');
+      if (refinement) scroll.scrollTop = scroll.scrollHeight;
+      const count = text.match(/\S+/g).length;
+      const interval = Math.min(62, Math.floor(2000 / count));
+      const total = (count - 1) * interval + 145;
+      const unit = { one: 'слово', few: 'слова', many: 'слов' }[new Intl.PluralRules('ru').select(count)];
       document.querySelector('#metrics').textContent =
-        words.length + ' слов · Интервал ' + interval + ' мс · Текст за ' + total + ' мс';
+        count + ' ' + unit + ' · Интервал ' + interval + ' мс · Текст за ' + total + ' мс';
+      document.querySelector('#detail').textContent = refinement
+        ? 'Выбранный вариант отправляется как сообщение пользователя.' : detail || '';
+      const sample = document.querySelector('#formats button');
+      sample.textContent = index < 2 ? 'Пример HTML' : 'HTML для текста';
+      currentText = text;
       if (!showFormula) displayCode(snippet(text));
       resetCopy();
       control('pause');
@@ -206,7 +255,13 @@ const total = words.length
         };
       });
     }
+    preview.addEventListener('click', event => {
+      const action = event.target.closest('button')?.dataset.action || '';
+      if (action.startsWith('refine:')) play(selected, action.split(':')[2]);
+      if (action.startsWith('show-results:')) play(selected, null, true);
+    });
     let showFormula = false;
+    let currentText;
 
     const code = document.querySelector('#code');
     const copy = document.querySelector('#copy');
@@ -257,7 +312,7 @@ const total = words.length
     choose('#formats', (_, index) => {
       showFormula = index === 1;
       resetCopy();
-      displayCode(showFormula ? formula : snippet(examples[selected][1]));
+      displayCode(showFormula ? formula : snippet(currentText));
     });
     choose('#times', (_, index) => play(index));
     copy.disabled = false;
