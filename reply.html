@@ -58,15 +58,18 @@
       .columns { grid-template-columns: 1fr; gap: 24px; }
       .bar { flex-wrap: wrap; gap: 8px; }
       .choices button { padding-inline: 8px; }
-      #times button { padding-inline: clamp(4px, 5vw - 12px, 8px); }
       .columns > section:first-child { width: min(100%,448px); margin: auto; }
       h1 { font-size: 22px; }
       pre { font-size: 12px; }
       .line { padding-inline: 42px 10px; }
       .line::before { width: 28px; }
     }
-    #times { display: grid; grid-template-columns: repeat(3, 1fr); flex: 1; }
-    #times button { padding: 6px 2px; font-size: clamp(12px, 3.5vw, 14px); }
+    .scenario-bar { flex-wrap: nowrap; gap: 12px; }
+    #times { padding: 0; gap: 8px; }
+    #times button { background: var(--surface); white-space: nowrap; font: 500 14px/20px Inter, Arial, sans-serif; }
+    #times button[aria-pressed=false]:hover { background: var(--bg-secondary-hovered); }
+    #times [aria-pressed=true] { color: var(--surface); background: var(--primary); }
+    #toggle { flex: none; }
     #preview .assistant-panel { height: 562px; }
     #metrics { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 500; }
     #code { max-height: 570px; }
@@ -75,19 +78,19 @@
 <body>
   <main>
     <h1>Появление текста ответа</h1>
+    <div class="bar scenario-bar">
+      <div class="prompt-chips" id="times" role="group" aria-label="Примеры ответа">
+        <button aria-pressed="true">Короткий</button>
+        <button aria-pressed="false">Длинный</button>
+        <button aria-pressed="false">Список</button>
+        <button aria-pressed="false">Карточки</button>
+        <button aria-pressed="false">Источники</button>
+        <button aria-pressed="false">Уточнение</button>
+      </div>
+      <button class="tool" id="toggle" aria-label="Пауза" data-state="pause"></button>
+    </div>
     <div class="columns">
       <section aria-label="Превью чата">
-        <div class="bar">
-          <div class="choices" id="times" role="group" aria-label="Примеры ответа">
-            <button aria-pressed="true">Короткий</button>
-            <button aria-pressed="false">Длинный</button>
-            <button aria-pressed="false">Список</button>
-            <button aria-pressed="false">Карточки</button>
-            <button aria-pressed="false">Источники</button>
-            <button aria-pressed="false">Уточнение</button>
-          </div>
-          <button class="tool" id="toggle" aria-label="Пауза" data-state="pause"></button>
-        </div>
         <div id="preview"></div>
         <div id="metrics" aria-live="polite"></div>
         <p class="note" id="detail"></p>
