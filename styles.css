@@ -292,6 +292,7 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 12p
   --bg-primary-hover: #f7f8fd;
   --bg-secondary: #f1f4f9;
   --bg-secondary-hovered: #e8edf3;
+  --bg-tertiary: #dce3eb;
 }
 body { font-size: 14px; line-height: 20px; }
 h1 { font-size: 28px; line-height: 36px; letter-spacing: -.01em; }
@@ -396,6 +397,7 @@ details[open] > summary .chev { transform: translateY(2px) rotate(225deg); }
 .prompt-chips { margin: 0; padding: 2px 16px 16px; gap: 8px 6px; }
 .prompt-chips .button { border-radius: 16px; padding-inline: 12px; }
 .prompt-chips .button:hover:not(:active) { background: var(--bg-secondary-hovered); }
+.prompt-group .prompt-chips .button:hover:not(:active) { background: var(--bg-tertiary); }
 .conversation { padding: 0 16px 24px; gap: 20px; line-height: 20px; }
 .turn.user { padding: 10px 12px; }
 /* Let messages reach the input corners, keeping the final 24px gap at rest. */
