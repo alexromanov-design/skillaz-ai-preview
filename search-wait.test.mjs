@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { showSearchWhenReady, SEARCH_SHIMMER_MS } from './search-wait.js';
 
-for (const [latency, expected] of [[250, 250], [720, 1200], [1300, 1300], [2500, 2500]]) {
+for (const [latency, expected] of [[250, 250], [720, 1200], [750, 1200], [1300, 1300], [2500, 2500]]) {
   test(`ответ за ${latency} мс появляется через ${expected} мс`, async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let visible = false;

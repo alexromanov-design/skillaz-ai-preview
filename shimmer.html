@@ -5,37 +5,151 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Индикатор ожидания · Skillaz AI</title>
+  <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="shimmer.css">
   <style>
-    @font-face {
-      font-family: Inter;
-      src: url("assets/Inter-Regular.ttf") format("truetype");
-      font-display: swap;
+    main { max-width: 1152px; padding: 32px 24px; margin: auto; }
+    h1 { margin-bottom: 24px; font-size: 26px; line-height: 34px; }
+    .columns { display: grid; grid-template-columns: minmax(360px,448px) minmax(0,1fr); gap: 32px; }
+    .columns > section { min-width: 0; }
+    .bar, .choices { display: flex; align-items: center; gap: 4px; }
+    .bar { min-height: 40px; margin-bottom: 16px; justify-content: space-between; }
+    .choices { background: white; border-radius: 12px; padding: 4px; }
+    .choices button { border: 0; border-radius: 8px; padding: 6px 12px; background: transparent; }
+    .choices button:hover { background: var(--background); }
+    .choices [aria-pressed=true], .choices [aria-pressed=true]:hover { color: white; background: black; }
+    #preview .assistant-panel { position: static; width: 100%; height: 450px; border-radius: 16px; }
+    #preview .assistant-header h2 { font-size: 14px; }
+    #preview .assistant-header button, #preview .composer { display: none; }
+    #preview .chat-scroll { padding-bottom: 0; }
+    #preview .assistant-header::after { content: "Превью"; color: var(--secondary); font-size: 12px; }
+    .note { margin-top: 16px; color: var(--secondary); line-height: 21px; }
+    pre { margin: 0; padding: 20px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+      border-radius: 16px; background: white; font: 13px/19px ui-monospace, Menlo, monospace; }
+    #copy { gap: 6px; }
+    #copy::before { content: ""; width: 16px; height: 16px; background: currentColor;
+      mask: url("assets/message-copy.svg") center / contain no-repeat; }
+    @media (max-width: 850px) {
+      main { max-width: 620px; padding: 20px 14px; }
+      .columns { grid-template-columns: 1fr; gap: 24px; }
+      .bar { flex-wrap: wrap; gap: 8px; }
+      .choices button { padding-inline: 8px; }
+      .columns > section:first-child { width: min(100%,448px); margin: auto; }
+      h1 { font-size: 22px; }
+      pre { padding: 14px; font-size: 12px; }
     }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      background: white;
-      font: 14px/20px Inter, Arial, sans-serif;
-    }
-    main { display: flex; align-items: center; gap: 8px; }
-    main::before {
-      content: "";
-      width: 16px;
-      height: 16px;
-      background: #5e6c77;
-      -webkit-mask: url("assets/ds-search.svg") center / contain no-repeat;
-      mask: url("assets/ds-search.svg") center / contain no-repeat;
-    }
-    a { position: fixed; bottom: 24px; color: #5e6c77; text-underline-offset: 4px; }
-    a:hover { color: #0070ff; }
   </style>
 </head>
 <body>
-  <main><span class="ai-status" role="status">Ищу материалы</span></main>
-  <a href="https://github.com/alexromanov-design/skillaz-ai-preview/blob/main/shimmer.css">Открыть CSS на GitHub ↗</a>
+  <main>
+    <h1>Индикатор ожидания</h1>
+    <div class="columns">
+      <section aria-label="Превью чата">
+        <div class="bar">
+          <h3>Время ответа</h3>
+          <div class="choices" id="times" role="group" aria-label="Время ответа">
+            <button data-ms="0" aria-pressed="true">Цикл</button>
+            <button data-ms="250" aria-pressed="false">250 мс</button>
+            <button data-ms="750" aria-pressed="false">750 мс</button>
+            <button data-ms="2500" aria-pressed="false">2,5 с</button>
+          </div>
+        </div>
+        <div id="preview"></div>
+        <p class="note" id="explanation" aria-live="polite"></p>
+        <p class="note">Нажми на время ещё раз, чтобы повторить сценарий.</p>
+      </section>
+      <section aria-label="Код анимации">
+        <div class="bar">
+          <div class="choices" id="formats" role="group" aria-label="Формат кода">
+            <button aria-pressed="true">CSS</button>
+            <button aria-pressed="false">HTML + CSS</button>
+          </div>
+          <button class="button primary small" id="copy" disabled>Скопировать код</button>
+        </div>
+        <pre tabindex="0" id="code">Загружаем код…</pre>
+      </section>
+    </div>
+  </main>
+  <script type="module">
+    import { panel } from './views.js';
+    import { searchReply } from './model.js';
+    import { showSearchWhenReady } from './search-wait.js';
+
+    const preview = document.querySelector('#preview');
+    const question = { role: 'user', text: 'Найди материал по возвратам' };
+    const status = { loading: true, glyph: 'ds-search', text: 'Ищу материалы' };
+    const reply = searchReply(question.text, 'short');
+    const notes = {
+      0: 'Блик проходит по тексту за 800 мс. После паузы в 500 мс анимация повторяется.',
+      250: 'Ответ готов раньше 400 мс. Индикатор не появляется.',
+      750: 'Индикатор появляется через 400 мс. Ответ готов через 750 мс и появляется через 1 200 мс, когда закончится первый проход.',
+      2500: 'Индикатор появляется через 400 мс. Первый проход уже завершён к моменту получения ответа, поэтому показываем ответ сразу через 2,5 с.'
+    };
+
+    function render(message) {
+      const messages = message ? [question, message] : [question];
+      preview.innerHTML = panel({ messages }, { draft: '', reveal: new Set([reply]) });
+      preview.querySelector('.loading-label')?.classList.replace('loading-label', 'ai-status');
+      preview.querySelectorAll('a, button, form').forEach(element => element.inert = true);
+    }
+
+    let run = 0;
+    async function play(ms) {
+      const current = ++run;
+      document.querySelector('#explanation').textContent = notes[ms];
+      if (!ms) return render(status);
+      render();
+      const request = new Promise(resolve => setTimeout(resolve, ms));
+      await showSearchWhenReady(request, () => {
+        if (run === current) render(status);
+      });
+      if (run === current) render(reply);
+    }
+
+    function choose(id, action) {
+      const buttons = [...document.querySelectorAll(id + ' button')];
+      buttons.forEach((button, index) => {
+        button.onclick = () => {
+          buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+          action(button, index);
+        };
+      });
+    }
+    choose('#times', button => play(Number(button.dataset.ms)));
+    play(0);
+
+    const code = document.querySelector('#code');
+    const copy = document.querySelector('#copy');
+    const resetCopy = () => { copy.textContent = 'Скопировать код'; };
+    let feedback;
+    copy.onclick = async () => {
+      clearTimeout(feedback);
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copy.textContent = 'Скопировано';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        copy.textContent = 'Ctrl / ⌘ + C';
+      }
+      feedback = setTimeout(resetCopy, 2000);
+    };
+    try {
+      const response = await fetch('shimmer.css');
+      if (!response.ok) throw new Error('CSS unavailable');
+      const css = (await response.text()).trim();
+      const html = '<style>\n' + css + '\n</style>\n\n<span class="ai-status" role="status">Ищу материалы</span>';
+      code.textContent = css;
+      copy.disabled = false;
+      choose('#formats', (_, index) => {
+        resetCopy();
+        code.textContent = index ? html : css;
+      });
+    } catch {
+      code.textContent = 'Не удалось загрузить код. Обновите страницу.';
+    }
+  </script>
 </body>
 </html>
