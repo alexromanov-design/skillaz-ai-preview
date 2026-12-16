@@ -413,16 +413,20 @@ details[open] > summary .chev { transform: translateY(2px) rotate(225deg); }
 .input-shell .send:disabled { display: none; }
 .loading-label { color: var(--secondary); }
 @media (prefers-reduced-motion: no-preference) {
-  @supports (background-clip: text) {
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
     .loading-label {
-      background: linear-gradient(90deg, var(--secondary) 45%, #000 50%, var(--secondary) 55%) 100% 50% / 260% 100% no-repeat;
+      background: linear-gradient(90deg, var(--secondary) 35.714%, rgb(175, 182, 187) 50%, var(--secondary) 64.286%) 100% 50% / 280% 100% no-repeat;
+      -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      animation: search-shimmer var(--search-shimmer-duration) linear infinite;
+      animation: search-shimmer 1300ms linear infinite;
     }
   }
 }
-@keyframes search-shimmer { to { background-position: 0 50%; } }
+@keyframes search-shimmer {
+  0% { background-position: 100% 50%; }
+  61.53846%, 100% { background-position: 0% 50%; }
+}
 @container preview (max-width: 760px) {
   .assistant-panel { inset: var(--demo-toolbar) 0 0; width: 100%; height: auto; border-radius: 0; }
   .profile > span, .notification { display: none; }

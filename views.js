@@ -1,5 +1,4 @@
 import { adaptationPrompts, materials, prompts } from './model.js';
-import { SEARCH_SHIMMER_MS } from './search-wait.js';
 
 export const icon = (name, extra = '') => `<span class="icon ${extra}" aria-hidden="true" style="--icon:url('assets/${name}.svg')"></span>`;
 export const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -359,7 +358,7 @@ function turn(message, animate, index) {
   const motionTiming = animate ? ` style="--word-duration:${wordDuration}ms;--card-duration:${cardDuration}ms;--card-interval:${cardInterval}ms;--block-duration:${blockDuration}ms"` : '';
   return `<div class="turn assistant" id="reply-${index}"${motionTiming}>
     ${message.title ? `<h3>${revealText(message.title)}</h3>` : ''}
-    ${message.text ? `<p${message.loading ? ' class="wait" role="status"' : ''}>${message.loading && message.glyph ? icon(message.glyph, 'loading-icon') : ''}${message.loading ? `<span class="loading-label" style="--search-shimmer-duration:${SEARCH_SHIMMER_MS}ms">${escape(message.text)}</span>` : revealText(message.text).replaceAll('\n\n', '</p><p>')}</p>` : ''}
+    ${message.text ? `<p${message.loading ? ' class="wait" role="status"' : ''}>${message.loading && message.glyph ? icon(message.glyph, 'loading-icon') : ''}${message.loading ? `<span class="loading-label">${escape(message.text)}</span>` : revealText(message.text).replaceAll('\n\n', '</p><p>')}</p>` : ''}
     ${message.steps ? `<ol>${message.steps.map(renderStep).join('')}</ol>` : ''}
     ${!message.citations && message.ids ? `<div class="results${animate ? ' reveal-results' : ''}"${animate ? ` style="--first-card-delay:${firstCardDelay}ms"` : ''}>${message.compact ? '<h3>Источники</h3>' : ''}${visibleIds.map((id, cardIndex) => resultCard(id, message.compact, message.sourceLabel, message.materialExample, animate ? cardIndex : null, (message.clarification || message.showSearchNotes ? materialNotes : message.notes)?.[id])).join('')}</div>` : ''}
     ${message.clarification ? `<div ${revealBlock('result-followup')}>

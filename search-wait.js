@@ -1,4 +1,4 @@
-export const SEARCH_SHIMMER_MS = 550;
+export const SEARCH_SHIMMER_MS = 800;
 const SEARCH_STATUS_DELAY_MS = 400;
 
 export async function showSearchWhenReady(result, showStatus) {
@@ -9,10 +9,9 @@ export async function showSearchWhenReady(result, showStatus) {
   }, SEARCH_STATUS_DELAY_MS);
 
   try {
-    const reply = await result;
-    await firstPass;
-    return reply;
+    return await result;
   } finally {
     clearTimeout(statusTimer);
+    if (firstPass) await firstPass;
   }
 }
