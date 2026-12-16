@@ -19,9 +19,8 @@
     .choices [aria-pressed=true], .choices [aria-pressed=true]:hover { color: white; background: black; }
     #preview .assistant-panel { position: static; width: 100%; height: 450px; border-radius: 16px; }
     #preview .assistant-header h2 { font-size: 14px; }
-    #preview .assistant-header button, #preview .composer { display: none; }
+    #preview .assistant-header .button, #preview .composer { display: none; }
     #preview .chat-scroll { padding-bottom: 0; }
-    #preview .assistant-header::after { content: "Превью"; color: var(--secondary); font-size: 12px; }
     .note { margin-top: 16px; color: var(--secondary); line-height: 21px; }
     .tool { position: relative; display: grid; place-items: center; width: 36px; height: 36px;
       border: 0; border-radius: 9px; background: white; color: var(--secondary); }
@@ -64,7 +63,6 @@
       .line { padding-inline: 42px 10px; }
       .line::before { width: 28px; }
     }
-    .scenario-bar { flex-wrap: nowrap; gap: 12px; }
     #times { padding: 0; gap: 8px; }
     #times button { background: var(--surface); white-space: nowrap; font: 500 14px/20px Inter, Arial, sans-serif; }
     #times button[aria-pressed=false]:hover { background: var(--bg-secondary-hovered); }
@@ -78,7 +76,7 @@
 <body>
   <main>
     <h1>Появление текста ответа</h1>
-    <div class="bar scenario-bar">
+    <div class="bar">
       <div class="prompt-chips" id="times" role="group" aria-label="Примеры ответа">
         <button aria-pressed="true">Короткий</button>
         <button aria-pressed="false">Длинный</button>
@@ -87,7 +85,6 @@
         <button aria-pressed="false">Источники</button>
         <button aria-pressed="false">Уточнение</button>
       </div>
-      <button class="tool" id="toggle" aria-label="Пауза" data-state="pause"></button>
     </div>
     <div class="columns">
       <section aria-label="Превью чата">
@@ -114,7 +111,9 @@
     import { answerSources, returnsSearchReply } from './model.js';
     import { setupSources } from './source-popovers.js';
     const preview = document.querySelector('#preview');
-    const toggle = document.querySelector('#toggle');
+    const toggle = document.createElement('button');
+    toggle.className = 'tool';
+    toggle.id = 'toggle';
     setupSources(preview);
     const search = 'Найди материал по возвратам';
     const examples = [
@@ -213,7 +212,10 @@ const total = words.length
       }
       const reply = messages.at(-1);
       const text = reply.text || reply.steps.join('\n\n');
+      const restoreFocus = document.activeElement === toggle;
       preview.innerHTML = panel({ messages }, { draft: '', reveal: new Set(expanded ? [] : [reply]) });
+      preview.querySelector('.assistant-header').append(toggle);
+      if (restoreFocus) toggle.focus({ preventScroll: true });
       preview.querySelectorAll('.message-actions [data-action], form').forEach(el => el.inert = true);
       preview.querySelectorAll('a').forEach(link => {
         link.href = './index.html' + link.search + link.hash;
