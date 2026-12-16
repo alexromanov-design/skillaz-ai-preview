@@ -1,0 +1,29 @@
+.ai-status {
+  display: inline-block;
+  color: #5e6c77;
+  font: 400 14px/20px Inter, Arial, sans-serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .ai-status {
+      background-image: linear-gradient(
+        90deg,
+        #5e6c77 35.714%,
+        #afb6bb 50%,
+        #5e6c77 64.286%
+      );
+      background-size: 280% 100%;
+      background-repeat: no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: ai-sheen 1300ms linear infinite;
+    }
+  }
+}
+
+@keyframes ai-sheen {
+  0% { background-position: 100% 50%; }
+  61.53846%, 100% { background-position: 0% 50%; }
+}

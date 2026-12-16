@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Индикатор ожидания · Skillaz AI</title>
+  <link rel="stylesheet" href="shimmer.css">
+  <style>
+    @font-face {
+      font-family: Inter;
+      src: url("assets/Inter-Regular.ttf") format("truetype");
+      font-display: swap;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: white;
+      font: 14px/20px Inter, Arial, sans-serif;
+    }
+    main { display: flex; align-items: center; gap: 8px; }
+    main::before {
+      content: "";
+      width: 16px;
+      height: 16px;
+      background: #5e6c77;
+      -webkit-mask: url("assets/ds-search.svg") center / contain no-repeat;
+      mask: url("assets/ds-search.svg") center / contain no-repeat;
+    }
+    a { position: fixed; bottom: 24px; color: #5e6c77; text-underline-offset: 4px; }
+    a:hover { color: #0070ff; }
+  </style>
+</head>
+<body>
+  <main><span class="ai-status" role="status">Ищу материалы</span></main>
+  <a href="https://github.com/alexromanov-design/skillaz-ai-preview/blob/main/shimmer.css">Открыть CSS на GitHub ↗</a>
+</body>
+</html>
