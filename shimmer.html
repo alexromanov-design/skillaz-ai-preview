@@ -24,11 +24,36 @@
     #preview .chat-scroll { padding-bottom: 0; }
     #preview .assistant-header::after { content: "Превью"; color: var(--secondary); font-size: 12px; }
     .note { margin-top: 16px; color: var(--secondary); line-height: 21px; }
-    pre { margin: 0; padding: 20px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
-      border-radius: 16px; background: white; font: 13px/19px ui-monospace, Menlo, monospace; }
-    #copy { gap: 6px; }
-    #copy::before { content: ""; width: 16px; height: 16px; background: currentColor;
-      mask: url("assets/message-copy.svg") center / contain no-repeat; }
+    .tool { position: relative; display: grid; place-items: center; width: 36px; height: 36px;
+      border: 0; border-radius: 9px; background: white; color: var(--secondary); }
+    .tool:hover { color: black; background: var(--border); }
+    .tool::before { content: ""; width: 18px; height: 18px; background: currentColor;
+      mask: var(--asset) center / contain no-repeat; }
+    .tool::after { content: attr(aria-label); position: absolute; right: 0; bottom: calc(100% + 6px);
+      background: black; color: white; padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+      font-size: 12px; pointer-events: none; visibility: hidden; z-index: 6; }
+    .tool:is(:hover,:focus-visible,[data-feedback])::after { visibility: visible; }
+    #toggle[data-state="pause"] { --asset: url("assets/pause.svg"); }
+    #toggle[data-state="play"] { --asset: url("assets/ds-play.svg"); }
+    #toggle[data-state="repeat"] { --asset: url("assets/refresh.svg"); }
+    #copy { --asset: url("assets/message-copy.svg"); }
+    .controls { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; }
+    .controls .note { flex: 1; margin: 0; }
+    .controls .tool::after { right: auto; left: 0; }
+    .editor { background: white; border-radius: 16px; align-self: start; }
+    .editor .bar { padding: 10px 14px; margin: 0; border-bottom: 1px solid var(--border); }
+    .editor .choices { background: var(--background); }
+    .editor .choices button:not([aria-pressed=true]):hover { background: var(--border); }
+    pre { margin: 0; padding: 14px 0; overflow: auto; white-space: normal; overflow-wrap: anywhere;
+      color: #242f3c; font: 13px/20px ui-monospace, Menlo, monospace; }
+    .line { display: block; white-space: pre-wrap; min-height: 20px; padding: 0 16px 0 55px; position: relative; }
+    .line::before { content: attr(data-line); color: #90a0af; text-align: right; position: absolute;
+      left: 0; width: 34px; user-select: none; }
+    .line:hover { background: #f6f8fc; }
+    .keyword { color: #8737b0; }
+    .property { color: #005ac1; }
+    .value { color: #a33e12; }
+    .selector { color: #027264; }
     @media (max-width: 850px) {
       main { max-width: 620px; padding: 20px 14px; }
       .columns { grid-template-columns: 1fr; gap: 24px; }
@@ -36,7 +61,9 @@
       .choices button { padding-inline: 8px; }
       .columns > section:first-child { width: min(100%,448px); margin: auto; }
       h1 { font-size: 22px; }
-      pre { padding: 14px; font-size: 12px; }
+      pre { font-size: 12px; }
+      .line { padding-inline: 42px 10px; }
+      .line::before { width: 28px; }
     }
   </style>
 </head>
@@ -55,16 +82,18 @@
           </div>
         </div>
         <div id="preview"></div>
-        <p class="note" id="explanation" aria-live="polite"></p>
-        <p class="note">Нажми на время ещё раз, чтобы повторить сценарий.</p>
+        <div class="controls">
+          <button class="tool" id="toggle" aria-label="Пауза" data-state="pause"></button>
+          <p class="note" id="explanation" aria-live="polite"></p>
+        </div>
       </section>
-      <section aria-label="Код анимации">
+      <section aria-label="Код анимации" class="editor">
         <div class="bar">
           <div class="choices" id="formats" role="group" aria-label="Формат кода">
             <button aria-pressed="true">CSS</button>
             <button aria-pressed="false">HTML + CSS</button>
           </div>
-          <button class="button primary small" id="copy" disabled>Скопировать код</button>
+          <button class="tool" id="copy" aria-label="Скопировать код" disabled></button>
         </div>
         <pre tabindex="0" id="code">Загружаем код…</pre>
       </section>
@@ -73,7 +102,7 @@
   <script type="module">
     import { panel } from './views.js';
     import { searchReply } from './model.js';
-    import { showSearchWhenReady } from './search-wait.js';
+    import { SEARCH_STATUS_DELAY_MS, SEARCH_SHIMMER_MS } from './search-wait.js?v=2';
 
     const preview = document.querySelector('#preview');
     const question = { role: 'user', text: 'Найди материал по возвратам' };
@@ -93,18 +122,57 @@
       preview.querySelectorAll('a, button, form').forEach(element => element.inert = true);
     }
 
-    let run = 0;
-    async function play(ms) {
-      const current = ++run;
+    const toggle = document.querySelector('#toggle');
+    let timer, deadline, remaining, next, duration, run = 0;
+    function control(state) {
+      toggle.dataset.state = state;
+      toggle.setAttribute('aria-label', { pause: 'Пауза', play: 'Продолжить', repeat: 'Повторить' }[state]);
+    }
+
+    function schedule(ms, callback) {
+      deadline = performance.now() + ms;
+      next = callback;
+      timer = setTimeout(() => {
+        next = null;
+        callback();
+      }, ms);
+    }
+
+    async function showReply() {
+      const current = run;
+      render(reply);
+      await Promise.allSettled(preview.getAnimations({ subtree: true }).map(animation => animation.finished));
+      if (current === run) control('repeat');
+    }
+
+    function play(ms) {
+      run++;
+      clearTimeout(timer);
+      next = null;
+      duration = ms;
+      control('pause');
       document.querySelector('#explanation').textContent = notes[ms];
       if (!ms) return render(status);
       render();
-      const request = new Promise(resolve => setTimeout(resolve, ms));
-      await showSearchWhenReady(request, () => {
-        if (run === current) render(status);
+      if (ms <= SEARCH_STATUS_DELAY_MS) return schedule(ms, showReply);
+      schedule(SEARCH_STATUS_DELAY_MS, () => {
+        render(status);
+        schedule(Math.max(ms - SEARCH_STATUS_DELAY_MS, SEARCH_SHIMMER_MS), showReply);
       });
-      if (run === current) render(reply);
     }
+
+    toggle.onclick = () => {
+      if (toggle.dataset.state === 'repeat') return play(duration);
+      const pausing = toggle.dataset.state === 'pause';
+      if (pausing) {
+        clearTimeout(timer);
+        remaining = Math.max(0, deadline - performance.now());
+      } else if (next) schedule(remaining, next);
+      for (const animation of preview.getAnimations({ subtree: true })) {
+        if (animation.playState !== 'finished') pausing ? animation.pause() : animation.play();
+      }
+      control(pausing ? 'play' : 'pause');
+    };
 
     function choose(id, action) {
       const buttons = [...document.querySelectorAll(id + ' button')];
@@ -120,20 +188,47 @@
 
     const code = document.querySelector('#code');
     const copy = document.querySelector('#copy');
-    const resetCopy = () => { copy.textContent = 'Скопировать код'; };
+    function displayCode(source) {
+      const tokens = /(@[\w-]+|\.[a-z-]+|\bai-sheen\b|<\/?[a-z]+|[\w-]+(?=[:=])|#[\da-f]{6}|\d+(?:\.\d+)?(?:%|px|ms)?|"[^"]*"|[\w-]+(?=\())/gi;
+      const lines = source.split('\n').map((text, index) => {
+        const line = document.createElement('span');
+        line.className = 'line';
+        line.dataset.line = index + 1;
+        let start = 0;
+        for (const match of text.matchAll(tokens)) {
+          line.append(text.slice(start, match.index));
+          const token = document.createElement('span');
+          const word = match[0];
+          token.className = /^[@<]/.test(word) ? 'keyword' : /^[#\d"]/.test(word) ? 'value'
+            : /^\.|^ai-sheen$/.test(word) ? 'selector' : 'property';
+          token.textContent = word;
+          line.append(token);
+          start = match.index + word.length;
+        }
+        line.append(text.slice(start));
+        return line;
+      });
+      code.replaceChildren(...lines.flatMap((line, i) => i ? ['\n', line] : [line]));
+    }
+
+    const resetCopy = () => {
+      delete copy.dataset.feedback;
+      copy.setAttribute('aria-label', 'Скопировать код');
+    };
     let feedback;
     copy.onclick = async () => {
       clearTimeout(feedback);
       try {
         await navigator.clipboard.writeText(code.textContent);
-        copy.textContent = 'Скопировано';
+        copy.setAttribute('aria-label', 'Скопировано');
       } catch {
         const range = document.createRange();
         range.selectNodeContents(code);
         getSelection().removeAllRanges();
         getSelection().addRange(range);
-        copy.textContent = 'Ctrl / ⌘ + C';
+        copy.setAttribute('aria-label', 'Ctrl / ⌘ + C');
       }
+      copy.dataset.feedback = 'true';
       feedback = setTimeout(resetCopy, 2000);
     };
     try {
@@ -141,11 +236,11 @@
       if (!response.ok) throw new Error('CSS unavailable');
       const css = (await response.text()).trim();
       const html = '<style>\n' + css + '\n</style>\n\n<span class="ai-status" role="status">Ищу материалы</span>';
-      code.textContent = css;
+      displayCode(css);
       copy.disabled = false;
       choose('#formats', (_, index) => {
         resetCopy();
-        code.textContent = index ? html : css;
+        displayCode(index ? html : css);
       });
     } catch {
       code.textContent = 'Не удалось загрузить код. Обновите страницу.';

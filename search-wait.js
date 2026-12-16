@@ -1,5 +1,5 @@
 export const SEARCH_SHIMMER_MS = 800;
-const SEARCH_STATUS_DELAY_MS = 400;
+export const SEARCH_STATUS_DELAY_MS = 400;
 
 export async function showSearchWhenReady(result, showStatus) {
   let firstPass;
