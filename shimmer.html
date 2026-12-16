@@ -29,10 +29,10 @@
     .tool:hover { color: black; background: var(--border); }
     .tool::before { content: ""; width: 18px; height: 18px; background: currentColor;
       mask: var(--asset) center / contain no-repeat; }
-    .tool::after { content: attr(aria-label); position: absolute; right: 0; bottom: calc(100% + 6px);
+    #copy::after { content: attr(aria-label); position: absolute; right: 0; bottom: calc(100% + 6px);
       background: black; color: white; padding: 5px 9px; border-radius: 7px; white-space: nowrap;
       font-size: 12px; pointer-events: none; visibility: hidden; z-index: 6; }
-    .tool:is(:hover,:focus-visible,[data-feedback])::after { visibility: visible; }
+    #copy:is(:hover,:focus-visible,[data-feedback])::after { visibility: visible; }
     #toggle[data-state="pause"] { --asset: url("assets/pause.svg"); }
     #toggle[data-state="play"] { --asset: url("assets/play.svg"); }
     #toggle[data-state="repeat"] { --asset: url("assets/refresh.svg"); }
