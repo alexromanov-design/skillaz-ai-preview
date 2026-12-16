@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Появление текста ответа · Skillaz AI</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    main { max-width: 1152px; padding: 32px 24px; margin: auto; }
+    h1 { margin-bottom: 24px; font-size: 26px; line-height: 34px; }
+    .columns { display: grid; grid-template-columns: minmax(360px,448px) minmax(0,1fr); gap: 32px; }
+    .columns > section { min-width: 0; }
+    .bar, .choices { display: flex; align-items: center; gap: 4px; }
+    .bar { min-height: 40px; margin-bottom: 16px; justify-content: space-between; }
+    .choices { background: white; border-radius: 12px; padding: 4px; }
+    .choices button { border: 0; border-radius: 8px; padding: 6px 12px; background: transparent; }
+    .choices button:hover { background: var(--background); }
+    .choices [aria-pressed=true], .choices [aria-pressed=true]:hover { color: white; background: black; }
+    #preview .assistant-panel { position: static; width: 100%; height: 450px; border-radius: 16px; }
+    #preview .assistant-header h2 { font-size: 14px; }
+    #preview .assistant-header button, #preview .composer { display: none; }
+    #preview .chat-scroll { padding-bottom: 0; }
+    #preview .assistant-header::after { content: "Превью"; color: var(--secondary); font-size: 12px; }
+    .note { margin-top: 16px; color: var(--secondary); line-height: 21px; }
+    .tool { position: relative; display: grid; place-items: center; width: 36px; height: 36px;
+      border: 0; border-radius: 9px; background: white; color: var(--secondary); }
+    .tool:hover { color: black; background: var(--border); }
+    .tool::before { content: ""; width: 18px; height: 18px; background: currentColor;
+      mask: var(--asset) center / contain no-repeat; }
+    #copy::after { content: attr(aria-label); position: absolute; right: 0; bottom: calc(100% + 6px);
+      background: black; color: white; padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+      font-size: 12px; pointer-events: none; visibility: hidden; z-index: 6; }
+    #copy:is(:hover,:focus-visible,[data-feedback])::after { visibility: visible; }
+    #toggle[data-state="pause"] { --asset: url("assets/pause.svg"); }
+    #toggle[data-state="play"] { --asset: url("assets/play.svg"); }
+    #toggle[data-state="repeat"] { --asset: url("assets/refresh.svg"); }
+    #copy { --asset: url("assets/message-copy.svg"); }
+    .editor { background: #171b24; color: #e2e8f0; border-radius: 16px; align-self: start; }
+    .editor .bar { padding: 10px 14px; margin: 0; border-bottom: 1px solid #353d4c; }
+    .editor .choices { background: #252c39; }
+    .editor .choices [aria-pressed=true] { color: #111827; background: #ecf1f8; }
+    .editor .choices button:not([aria-pressed=true]):hover, #copy:hover { background: #364052; color: white; }
+    #copy { background: transparent; color: #cbd5e1; }
+    .editor :focus-visible { outline-color: #93c5fd; }
+    pre { margin: 0; padding: 14px 0; overflow: auto; white-space: normal; overflow-wrap: anywhere;
+      color: #e2e8f0; font: 13px/20px ui-monospace, Menlo, monospace; }
+    .line { display: block; white-space: pre-wrap; min-height: 20px; padding: 0 16px 0 55px; position: relative; }
+    .line::before { content: attr(data-line); color: #92a0b6; text-align: right; position: absolute;
+      left: 0; width: 34px; user-select: none; }
+    .line:hover { background: #232b3a; }
+    .keyword { color: #d3acff; }
+    .property { color: #8bcaff; }
+    .value { color: #ffbf89; }
+    .selector { color: #74e2bc; }
+    @media (max-width: 850px) {
+      main { max-width: 620px; padding: 20px 14px; }
+      .columns { grid-template-columns: 1fr; gap: 24px; }
+      .bar { flex-wrap: wrap; gap: 8px; }
+      .choices button { padding-inline: 8px; }
+      #times button { padding-inline: clamp(4px, 5vw - 12px, 8px); }
+      .columns > section:first-child { width: min(100%,448px); margin: auto; }
+      h1 { font-size: 22px; }
+      pre { font-size: 12px; }
+      .line { padding-inline: 42px 10px; }
+      .line::before { width: 28px; }
+    }
+    #metrics { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 500; }
+    #code { max-height: 570px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Появление текста ответа</h1>
+    <div class="columns">
+      <section aria-label="Превью чата">
+        <div class="bar">
+          <div class="choices" id="times" role="group" aria-label="Длина ответа">
+            <button aria-pressed="true">Короткий ответ</button>
+            <button aria-pressed="false">Длинный ответ</button>
+          </div>
+          <button class="tool" id="toggle" aria-label="Пауза" data-state="pause"></button>
+        </div>
+        <div id="preview"></div>
+        <div id="metrics" aria-live="polite"></div>
+        <p class="note">Каждое слово плавно появляется за 145 мс с замедлением к концу. Следующее слово начинает появляться не позднее чем через 62 мс. С 33 слов интервал сокращается.</p>
+        <p class="note">При включённом сокращении движения весь текст виден сразу.</p>
+      </section>
+      <section aria-label="Код анимации" class="editor">
+        <div class="bar">
+          <div class="choices" id="formats" role="group" aria-label="Формат кода">
+            <button aria-pressed="true">Пример HTML</button>
+            <button aria-pressed="false">Формула</button>
+          </div>
+          <button class="tool" id="copy" aria-label="Скопировать код" disabled></button>
+        </div>
+        <pre tabindex="0" id="code">Загружаем код…</pre>
+      </section>
+    </div>
+  </main>
+  <script type="module">
+    import { panel } from './views.js';
+    const preview = document.querySelector('#preview');
+    const toggle = document.querySelector('#toggle');
+    const examples = [
+      ['Как найти памятку по возвратам?',
+        'Открой курс «Возвраты в магазине». В разделе «Материалы» выбери файл «Памятка по возврату.pdf».'],
+      ['Как подготовиться к первой смене на кассе?',
+        'Начни с курса «Возвраты в магазине». Посмотри, как кассир находит покупку в журнале продаж, и обрати внимание, какие вопросы он задаёт покупателю.\n\nЗатем открой памятку по возвратам и попробуй объяснить порядок действий своими словами. Представь, что покупатель помнит только примерную дату покупки. Что ты уточнишь в первую очередь?\n\nПопроси наставника разыграть с тобой эту ситуацию. После тренировки сверь свои действия с памяткой и отметь, какие шаги стоит повторить.']
+    ];
+    let selected = 0;
+    let run = 0;
+    const formula = `const words = text.match(/\\S+/g) ?? [];
+const interval = Math.min(
+  62,
+  Math.floor(2000 / Math.max(1, words.length))
+);
+const duration = 145;
+const delay = index => index * interval;
+const total = words.length
+  ? delay(words.length - 1) + duration
+  : 0;`;
+
+    function snippet(text) {
+      return `<!doctype html>
+<meta charset="utf-8">
+<style>
+  #reply {
+    font: 14px/20px Inter, sans-serif;
+    white-space: pre-wrap;
+    max-width: 416px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .word {
+      animation: reveal 145ms ease-out both;
+      animation-delay: var(--delay);
+    }
+  }
+  @keyframes reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+</style>
+<div id="reply">${text}</div>
+<script>
+  const reply = document.querySelector("#reply");
+  const text = reply.textContent;
+  const count = text.match(/\\S+/g)?.length || 1;
+  const interval = Math.min(62, Math.floor(2000 / count));
+  let index = 0;
+  reply.replaceChildren();
+  for (const part of text.split(/(\\s+)/)) {
+    if (!part.trim()) {
+      reply.append(part);
+      continue;
+    }
+    const word = document.createElement("span");
+    word.className = "word";
+    word.textContent = part;
+    word.style.setProperty("--delay", index++ * interval + "ms");
+    reply.append(word);
+  }
+<\/script>`;
+    }
+
+    function control(state) {
+      toggle.dataset.state = state;
+      toggle.setAttribute('aria-label', { pause: 'Пауза', play: 'Продолжить', repeat: 'Повторить' }[state]);
+    }
+
+    async function play(index) {
+      const current = ++run;
+      selected = index;
+      const [query, text] = examples[index];
+      const reply = { text };
+      const messages = [{ role: 'user', text: query }, reply];
+      preview.innerHTML = panel({ messages }, { draft: '', reveal: new Set([reply]) });
+      preview.querySelectorAll('button, form').forEach(element => element.inert = true);
+      const words = preview.querySelectorAll('.reply-word');
+      const interval = parseInt(words[1].style.getPropertyValue('--reply-delay'), 10);
+      const total = (words.length - 1) * interval + 145;
+      document.querySelector('#metrics').textContent =
+        words.length + ' слов · Интервал ' + interval + ' мс · Текст за ' + total + ' мс';
+      if (!showFormula) displayCode(snippet(text));
+      resetCopy();
+      control('pause');
+      await Promise.allSettled(preview.getAnimations({ subtree: true }).map(animation => animation.finished));
+      if (current === run) control('repeat');
+    }
+
+    toggle.onclick = () => {
+      if (toggle.dataset.state === 'repeat') return play(selected);
+      const pausing = toggle.dataset.state === 'pause';
+      for (const animation of preview.getAnimations({ subtree: true })) {
+        if (animation.playState !== 'finished') pausing ? animation.pause() : animation.play();
+      }
+      control(pausing ? 'play' : 'pause');
+    };
+
+    function choose(id, action) {
+      const buttons = [...document.querySelectorAll(id + ' button')];
+      buttons.forEach((button, index) => {
+        button.onclick = () => {
+          buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+          action(button, index);
+        };
+      });
+    }
+    let showFormula = false;
+
+    const code = document.querySelector('#code');
+    const copy = document.querySelector('#copy');
+    function displayCode(source) {
+      const tokens = /(@[\w-]+|\.[a-z-]+|\b(?:const|let|for|of|if|continue|reveal)\b|<\/?[a-z]+|[\w-]+(?=[:=])|#[\da-f]{6}|\d+(?:\.\d+)?(?:%|px|ms)?|"[^"]*"|[\w-]+(?=\())/gi;
+      const lines = source.split('\n').map((text, index) => {
+        const line = document.createElement('span');
+        line.className = 'line';
+        line.dataset.line = index + 1;
+        let start = 0;
+        for (const match of text.matchAll(tokens)) {
+          line.append(text.slice(start, match.index));
+          const token = document.createElement('span');
+          const word = match[0];
+          token.className = /^[@<]/.test(word) ? 'keyword' : /^[#\d"]/.test(word) ? 'value'
+            : /^\.|^ai-sheen$/.test(word) ? 'selector' : 'property';
+          token.textContent = word;
+          line.append(token);
+          start = match.index + word.length;
+        }
+        line.append(text.slice(start));
+        return line;
+      });
+      code.scrollTop = 0;
+      code.replaceChildren(...lines.flatMap((line, i) => i ? ['\n', line] : [line]));
+    }
+
+    const resetCopy = () => {
+      delete copy.dataset.feedback;
+      copy.setAttribute('aria-label', 'Скопировать код');
+    };
+    let feedback;
+    copy.onclick = async () => {
+      clearTimeout(feedback);
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copy.setAttribute('aria-label', 'Скопировано');
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        copy.setAttribute('aria-label', 'Ctrl / ⌘ + C');
+      }
+      copy.dataset.feedback = 'true';
+      feedback = setTimeout(resetCopy, 2000);
+    };
+    choose('#formats', (_, index) => {
+      showFormula = index === 1;
+      resetCopy();
+      displayCode(showFormula ? formula : snippet(examples[selected][1]));
+    });
+    choose('#times', (_, index) => play(index));
+    copy.disabled = false;
+    play(0);
+  </script>
+</body>
+</html>
