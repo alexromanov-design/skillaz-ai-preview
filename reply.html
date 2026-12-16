@@ -19,13 +19,12 @@
     .choices [aria-pressed=true], .choices [aria-pressed=true]:hover { color: white; background: black; }
     #preview .assistant-panel { position: static; width: 100%; height: 450px; border-radius: 16px; }
     #preview .assistant-header h2 { font-size: 14px; }
-    #preview .assistant-header .button, #preview .composer { display: none; }
+    #preview .assistant-header [data-action], #preview .composer { display: none; }
     #preview .chat-scroll { padding-bottom: 0; }
     .note { margin-top: 16px; color: var(--secondary); line-height: 21px; }
     .tool { position: relative; display: grid; place-items: center; width: 36px; height: 36px;
       border: 0; border-radius: 9px; background: white; color: var(--secondary); }
-    .tool:hover { color: black; background: var(--border); }
-    .tool::before { content: ""; width: 18px; height: 18px; background: currentColor;
+    .tool::before, #toggle::before { content: ""; width: 18px; height: 18px; background: currentColor;
       mask: var(--asset) center / contain no-repeat; }
     #copy::after { content: attr(aria-label); position: absolute; right: 0; bottom: calc(100% + 6px);
       background: black; color: white; padding: 5px 9px; border-radius: 7px; white-space: nowrap;
@@ -67,7 +66,8 @@
     #times button { background: var(--surface); white-space: nowrap; font: 500 14px/20px Inter, Arial, sans-serif; }
     #times button[aria-pressed=false]:hover { background: var(--bg-secondary-hovered); }
     #times [aria-pressed=true] { color: var(--surface); background: var(--primary); }
-    #toggle { flex: none; }
+    #toggle { flex: none; height: 32px; }
+    #toggle::before { width: 16px; height: 16px; }
     #preview .assistant-panel { height: 562px; }
     #metrics { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 500; }
     #code { max-height: 570px; }
@@ -112,7 +112,7 @@
     import { setupSources } from './source-popovers.js';
     const preview = document.querySelector('#preview');
     const toggle = document.createElement('button');
-    toggle.className = 'tool';
+    toggle.className = 'button gray small square';
     toggle.id = 'toggle';
     setupSources(preview);
     const search = 'Найди материал по возвратам';
