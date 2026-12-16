@@ -389,7 +389,7 @@ details[open] > summary .chev { transform: translateY(2px) rotate(225deg); }
 .welcome h2 { font-size: 18px; line-height: 26px; }
 .welcome-groups { margin-top: 16px; }
 .prompt-group { padding: 0; border-radius: 16px; }
-.prompt-group:hover { background: var(--bg-primary-hover); }
+.prompt-group:hover { background: var(--bg-secondary); }
 .prompt-group[open]:hover .prompt-chips .button:not(:hover):not(:active) { background: var(--surface); }
 .prompt-group summary { display: flex; min-height: 52px; gap: 8px; padding: 16px; }
 .prompt-group summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 16px; }
