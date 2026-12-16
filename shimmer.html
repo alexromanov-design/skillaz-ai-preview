@@ -34,31 +34,32 @@
       font-size: 12px; pointer-events: none; visibility: hidden; z-index: 6; }
     .tool:is(:hover,:focus-visible,[data-feedback])::after { visibility: visible; }
     #toggle[data-state="pause"] { --asset: url("assets/pause.svg"); }
-    #toggle[data-state="play"] { --asset: url("assets/ds-play.svg"); }
+    #toggle[data-state="play"] { --asset: url("assets/play.svg"); }
     #toggle[data-state="repeat"] { --asset: url("assets/refresh.svg"); }
     #copy { --asset: url("assets/message-copy.svg"); }
-    .controls { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; }
-    .controls .note { flex: 1; margin: 0; }
-    .controls .tool::after { right: auto; left: 0; }
-    .editor { background: white; border-radius: 16px; align-self: start; }
-    .editor .bar { padding: 10px 14px; margin: 0; border-bottom: 1px solid var(--border); }
-    .editor .choices { background: var(--background); }
-    .editor .choices button:not([aria-pressed=true]):hover { background: var(--border); }
+    .editor { background: #171b24; color: #e2e8f0; border-radius: 16px; align-self: start; }
+    .editor .bar { padding: 10px 14px; margin: 0; border-bottom: 1px solid #353d4c; }
+    .editor .choices { background: #252c39; }
+    .editor .choices [aria-pressed=true] { color: #111827; background: #ecf1f8; }
+    .editor .choices button:not([aria-pressed=true]):hover, #copy:hover { background: #364052; color: white; }
+    #copy { background: transparent; color: #cbd5e1; }
+    .editor :focus-visible { outline-color: #93c5fd; }
     pre { margin: 0; padding: 14px 0; overflow: auto; white-space: normal; overflow-wrap: anywhere;
-      color: #242f3c; font: 13px/20px ui-monospace, Menlo, monospace; }
+      color: #e2e8f0; font: 13px/20px ui-monospace, Menlo, monospace; }
     .line { display: block; white-space: pre-wrap; min-height: 20px; padding: 0 16px 0 55px; position: relative; }
-    .line::before { content: attr(data-line); color: #90a0af; text-align: right; position: absolute;
+    .line::before { content: attr(data-line); color: #92a0b6; text-align: right; position: absolute;
       left: 0; width: 34px; user-select: none; }
-    .line:hover { background: #f6f8fc; }
-    .keyword { color: #8737b0; }
-    .property { color: #005ac1; }
-    .value { color: #a33e12; }
-    .selector { color: #027264; }
+    .line:hover { background: #232b3a; }
+    .keyword { color: #d3acff; }
+    .property { color: #8bcaff; }
+    .value { color: #ffbf89; }
+    .selector { color: #74e2bc; }
     @media (max-width: 850px) {
       main { max-width: 620px; padding: 20px 14px; }
       .columns { grid-template-columns: 1fr; gap: 24px; }
       .bar { flex-wrap: wrap; gap: 8px; }
       .choices button { padding-inline: 8px; }
+      #times button { padding-inline: clamp(4px, 5vw - 12px, 8px); }
       .columns > section:first-child { width: min(100%,448px); margin: auto; }
       h1 { font-size: 22px; }
       pre { font-size: 12px; }
@@ -73,19 +74,16 @@
     <div class="columns">
       <section aria-label="Превью чата">
         <div class="bar">
-          <h3>Время ответа</h3>
           <div class="choices" id="times" role="group" aria-label="Время ответа">
             <button data-ms="0" aria-pressed="true">Цикл</button>
             <button data-ms="250" aria-pressed="false">250 мс</button>
             <button data-ms="750" aria-pressed="false">750 мс</button>
             <button data-ms="2500" aria-pressed="false">2,5 с</button>
           </div>
+          <button class="tool" id="toggle" aria-label="Пауза" data-state="pause"></button>
         </div>
         <div id="preview"></div>
-        <div class="controls">
-          <button class="tool" id="toggle" aria-label="Пауза" data-state="pause"></button>
-          <p class="note" id="explanation" aria-live="polite"></p>
-        </div>
+        <p class="note" id="explanation" aria-live="polite"></p>
       </section>
       <section aria-label="Код анимации" class="editor">
         <div class="bar">
