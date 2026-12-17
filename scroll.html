@@ -1,4 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Прокрутка переписки · Skillaz AI</title>
+<link rel="stylesheet" href="scroll-button.css">
 <style>
 @font-face{font-family:Inter;
 src:url(assets/Inter-Regular.ttf)}@font-face{font-family:Inter;
@@ -68,17 +69,7 @@ outline:0;
 border:0;
 padding:0}.compose input::placeholder{color:#8da1b4}.send{display:grid;
 place-items:center;
-padding:8px}.send img{filter:brightness(0) invert(1)}.jump{position:absolute;
-bottom:76px;
-left:50%;
-transform:translateX(-50%);
-border:1px solid #dce3eb;
-box-shadow:0 2px 9px #132a431c;
-border-radius:24px;
-padding:6px 11px;
-font-size:13px}.jump img{vertical-align:middle;
-transform:rotate(-90deg);
-width:16px} [hidden]{display:none!important}.card{border:1px solid #dce3eb;
+padding:8px}.send img{filter:brightness(0) invert(1)} [hidden]{display:none!important}.card{border:1px solid #dce3eb;
 padding:8px;
 border-radius:16px;
 margin-top:8px}.card>img:first-child{width:44px;
@@ -95,7 +86,9 @@ margin-top:5px}.more:hover{background:white;
 color:#232c35}.appear{animation:appear .24s both}@keyframes appear{from{opacity:0}}.wait{color:#657584}@media(max-width:800px){main{padding:14px 12px}nav button{font-size:12px;padding:5px 10px}.tools{margin-left:0}.chat{height:clamp(315px,calc(100dvh - 244px),680px)}}@media(prefers-reduced-motion:reduce){.appear{animation:none}}
 nav{justify-content:center}h1{text-align:center}.head{padding:0 12px 0 16px}.head .tools{gap:4px;margin-left:auto}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tools button,.tools #play{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px;background:white;color:#49545d;font-size:0}.tools button:hover,.tools #play:hover{background:#f1f4f9;color:#000}.tools button:before{content:"";position:absolute;width:18px;height:18px;background:currentColor;mask:var(--asset) center/contain no-repeat}#reset{--asset:url(assets/play.svg)}
 #reset:before{transform:scaleX(-1);mask:var(--asset) left center/17px 17px no-repeat,linear-gradient(black,black) right 1px center/2px 13px no-repeat}
-#play{--asset:url(assets/play.svg)}#play.repeat{--asset:url(assets/refresh.svg)}.tools button:is(:hover,:focus-visible):after{content:attr(aria-label);position:absolute;top:36px;right:0;background:#111;color:white;border-radius:7px;white-space:nowrap;font-size:12px;padding:4px 9px;z-index:6;pointer-events:none}.flow{scrollbar-width:none;position:relative}.flow::-webkit-scrollbar{display:none}.chat:after{content:'';position:absolute;right:4px;top:var(--sy,56px);height:var(--sh,0px);width:4px;border-radius:4px;background:#b9c6d3;pointer-events:none;opacity:0;transition:opacity .15s}.chat.manual:after{opacity:1}.chat{height:clamp(315px,calc(100dvh - 156px),720px)}@media(max-width:800px){.chat{height:clamp(310px,calc(100dvh - 195px),680px)}}</style>
+#play{--asset:url(assets/play.svg)}#play.repeat{--asset:url(assets/refresh.svg)}.tools button:is(:hover,:focus-visible):after{content:attr(aria-label);position:absolute;top:36px;right:0;background:#111;color:white;border-radius:7px;white-space:nowrap;font-size:12px;padding:4px 9px;z-index:6;pointer-events:none}.flow{scrollbar-width:none;position:relative}.flow::-webkit-scrollbar{display:none}.chat:after{content:'';position:absolute;right:4px;top:var(--sy,56px);height:var(--sh,0px);width:4px;border-radius:4px;background:#b9c6d3;pointer-events:none;opacity:0;transition:opacity .15s}.chat.manual:after{opacity:1}.chat{height:clamp(315px,calc(100dvh - 156px),720px)}@media(max-width:800px){.chat{height:clamp(310px,calc(100dvh - 195px),680px)}}
+.compose .scroll-button{bottom:calc(100% + 17px)}
+</style>
 <main><h1>Прокрутка переписки</h1>
 <nav aria-label="Сценарии"><button>Отправка из истории</button><button>Короткий ответ</button><button>Длинный ответ</button><button>Чтение во время ответа</button><button>Раскрытие материалов</button>
 </nav><div class="tools"><button id="reset" aria-label="Сначала">Сначала</button><button id="play">Отправить</button></div>
@@ -132,13 +125,11 @@ return e}
 const controls=$('.tools')
 function make(){
 const section=document.createElement('section');
-section.innerHTML='<div class="chat"><div class="head"><b>Skillaz AI</b><span class="sr" role="status"></span></div><div class="flow" tabindex="0"><div class="log"></div></div><div class="compose"><input placeholder="Написать сообщение" aria-label="Пример сообщения"><button class="send" aria-label="Отправить"><img src="assets/composer-send.svg"></button></div><button hidden class="jump"><img src="assets/ds-arrow-left.svg"> <span></span></button></div>'
+section.innerHTML='<div class="chat"><div class="head"><b>Skillaz AI</b><span class="sr" role="status"></span></div><div class="flow" tabindex="0"><div class="log"></div></div><div class="compose"><button type="button" class="scroll-button" aria-label="К последнему сообщению" hidden></button><input placeholder="Написать сообщение" aria-label="Пример сообщения"><button class="send" aria-label="Отправить"><img src="assets/composer-send.svg"></button></div></div>'
 stage.append(section);section.querySelector('.head').append(controls);
-let q=s=>section.querySelector(s),flow=q('.flow'),log=q('.log'),input=q('input'),jump=q('.jump'),status=q('.sr')
-const p={section,flow,log,input,status,follow:true,unread:false,bottom:()=>Math.max(0,flow.scrollHeight-flow.clientHeight),end:()=>p.bottom()-flow.scrollTop<3}
-p.refresh=()=>{jump.hidden=p.end()||(!started&&mode===0);
-jump.querySelector('span').textContent=p.unread&&!p.end()?'К ответу':'';
-if(p.end())p.unread=false}
+let q=s=>section.querySelector(s),flow=q('.flow'),log=q('.log'),input=q('input'),jump=q('.scroll-button'),status=q('.sr')
+const p={section,flow,log,input,status,follow:true,bottom:()=>Math.max(0,flow.scrollHeight-flow.clientHeight),end:()=>p.bottom()-flow.scrollTop<3}
+p.refresh=()=>{jump.hidden=p.end()}
 let prev=0,hideTimer
 const chat=q('.chat')
 function showThumb(){
@@ -155,7 +146,8 @@ prev=flow.scrollTop;
 p.refresh()}
 flow.addEventListener('wheel',e=>{if(e.deltaY<0){p.follow=false;
 p.auto=false}},{passive:true})
-jump.onclick=()=>{p.follow=true;
+jump.onclick=()=>{flow.focus({preventScroll:true});
+p.follow=true;
 p.pinned=true;
 flow.scrollTop=p.bottom();
 status.textContent='В конце переписки';
@@ -205,7 +197,7 @@ panels.forEach((p,i)=>{item(p.log,'user appear',p.input.value);
 p.input.value='';
 p.section.querySelector('.send').hidden=true;
 p.follow=true;
-p.unread=!p.follow;
+
 if(p.follow)p.flow.scrollTo({top:p.bottom(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 p.status.textContent=p.follow?'Отправлено':'Сообщение внизу';
 p.refresh()})
@@ -229,7 +221,7 @@ p.status.textContent=p.follow?'Пишет ответ':'Позиция сохра
 if(id!==run)return
 for(const p of panels){p.answer.insertAdjacentHTML('beforeend',actions);
 p.place();
-p.status.textContent=p.end()?'Конец ответа':p.unread?'Ответ внизу':'Продолжение ниже'}}
+p.status.textContent=p.end()?'Конец ответа':'Продолжение ниже'}}
 play.onclick=start;$('#reset').onclick=reset;
 const scenarios = ['history', 'short-answer', 'long-answer', 'reading', 'materials']
 function openScenario(){

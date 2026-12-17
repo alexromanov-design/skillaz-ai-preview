@@ -25,8 +25,31 @@ const state = {
 
 setupSources(app);
 
+let scrollObserver;
+function attachScrollButton(conversation) {
+  const thread = conversation.querySelector('.conversation');
+  if (!thread) return;
+  const footer = conversation.nextElementSibling;
+  footer.insertAdjacentHTML('afterbegin', '<button type="button" class="scroll-button" aria-label="К последнему сообщению" hidden></button>');
+  const button = footer.querySelector('.scroll-button');
+  const update = () => {
+    button.hidden = conversation.scrollHeight - conversation.clientHeight - conversation.scrollTop < 3;
+  };
+  button.onclick = () => {
+    conversation.focus({ preventScroll: true });
+    conversation.scrollTop = conversation.scrollHeight;
+    update();
+  };
+  conversation.addEventListener('scroll', update, { passive: true });
+  scrollObserver = new ResizeObserver(update);
+  scrollObserver.observe(thread);
+  scrollObserver.observe(conversation);
+  update();
+}
+
 let renderedPage;
 function render({ resetChat = false, focus = false, scroll = false, target, animateReply = false } = {}) {
+  scrollObserver?.disconnect();
   const previousConversation = document.querySelector('#chat-scroll');
   const previousScroll = resetChat ? 0 : previousConversation?.scrollTop ?? state.chat?.scroll ?? 0;
   const previousGroups = focus && !resetChat ? Array.from(app.querySelectorAll('.prompt-group'), group => group.open) : [];
@@ -67,6 +90,7 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
       const offset = latest.getBoundingClientRect().top - conversation.getBoundingClientRect().top;
       if (offset < 0) conversation.scrollTop += offset - 12;
     }
+    attachScrollButton(conversation);
   }
   if (target) document.querySelector(target)?.focus({ preventScroll: true });
   if (focus) document.querySelector('#composer-input')?.focus({ preventScroll: true });

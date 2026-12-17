@@ -1,0 +1,17 @@
+/* В макете центр кнопки смещён на 4 px влево от оси панели. */
+button.scroll-button {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: calc(50% - 4px);
+  transform: translateX(-50%);
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #dce3eb;
+  border-radius: 50%;
+  background: #fff url(assets/scroll-down.svg) center no-repeat;
+  box-shadow: 0 2px 12px rgb(112 144 176 / 16%);
+}
+button.scroll-button:hover { background-color: #f7f8fd; }
+button.scroll-button[hidden] { display: none; }
