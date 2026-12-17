@@ -75,17 +75,6 @@ const refinementOptions = {
   learning: { label: 'Обучение по теме' }
 };
 
-export function clarificationChoice(choices, input) {
-  const text = input.trim().toLowerCase().replace(/[.!?]+$/, '');
-  const exact = choices.find(([, label]) => label.toLowerCase() === text);
-  if (exact) return exact[0];
-  if (/как |что делать|переговор|упражнен|другого магазин/.test(text)) return;
-  if (/без чека|нет чека|чека нет|потерял.*чек|чек.*потер/.test(text)) return 'receipt';
-  if (/онлайн|интернет|на сайте/.test(text)) return 'online';
-  if (/общие|регламент/.test(text)) return 'general';
-  if (/обучение|курс/.test(text)) return 'learning';
-}
-
 export function returnsSearchReply(scope = 'all') {
   if (scope === 'learning') return trainingReply('возвраты');
   const refinement = refinementOptions[scope];

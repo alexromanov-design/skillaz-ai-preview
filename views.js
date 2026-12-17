@@ -361,9 +361,9 @@ function turn(message, animate, index) {
     ${message.text ? `<p${message.loading ? ' class="wait" role="status"' : ''}>${message.loading && message.glyph ? icon(message.glyph, 'loading-icon') : ''}${message.loading ? `<span class="loading-label">${escape(message.text)}</span>` : revealText(message.text).replaceAll('\n\n', '</p><p>')}</p>` : ''}
     ${message.steps ? `<ol>${message.steps.map(renderStep).join('')}</ol>` : ''}
     ${!message.citations && message.ids ? `<div class="results${animate ? ' reveal-results' : ''}"${animate ? ` style="--first-card-delay:${firstCardDelay}ms"` : ''}>${message.compact ? '<h3>Источники</h3>' : ''}${visibleIds.map((id, cardIndex) => resultCard(id, message.compact, message.sourceLabel, message.materialExample, animate ? cardIndex : null, (message.clarification || message.showSearchNotes ? materialNotes : message.notes)?.[id])).join('')}</div>` : ''}
-    ${message.clarification?.length && (message.ids || !message.clarified) ? `<div ${revealBlock('result-followup')}>
-      ${message.expanded || allIds.length <= 3 ? '' : `<button type="button" class="show-results" data-action="show-results:${index}" aria-expanded="false">Показать все <span class="asset-mask" style="--glyph:url(assets/result-disclosure.svg)" aria-hidden="true"></span></button>`}
-      <div class="clarification">${message.ids ? '<p>Что ближе к вашей задаче?</p>' : ''}
+    ${message.clarification ? `<div ${revealBlock('result-followup')}>
+      ${message.expanded ? '' : `<button type="button" class="show-results" data-action="show-results:${index}" aria-expanded="false">Показать все <span class="asset-mask" style="--glyph:url(assets/result-disclosure.svg)" aria-hidden="true"></span></button>`}
+      <div class="clarification"><p>Что ближе к вашей задаче?</p>
         ${message.clarified ? '' : `<div class="prompt-chips">${message.clarification.map(([key, label]) => button(label, 'refine:' + index + ':' + key, { small: true })).join('')}</div>`}
       </div>
     </div>` : ''}
