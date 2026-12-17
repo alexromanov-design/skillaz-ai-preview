@@ -1,0 +1,235 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Прокрутка переписки · Skillaz AI</title>
+<style>
+@font-face{font-family:Inter;
+src:url(assets/Inter-Regular.ttf)}@font-face{font-family:Inter;
+src:url(assets/Inter-Medium.ttf);
+font-weight:500}@font-face{font-family:Inter;
+src:url(assets/Inter-SemiBold.ttf);
+font-weight:600}
+*{box-sizing:border-box}body{margin:0;
+background:#f1f4f9;
+font:14px/20px Inter,Arial;
+color:#101419}button,select,input{font:inherit;
+color:inherit}button,select{cursor:pointer;
+border:none;
+background:white;
+border-radius:9px;
+padding:8px 12px;
+font-weight:500}button:hover,select:hover{background:#e5eaf2}button:focus-visible,select:focus-visible{outline:2px solid #0070ff}.tools,.cap,.compose,.actions,.card,nav{display:flex;align-items:center;gap:8px}
+main{max-width:1080px;margin:auto;padding:22px 20px}
+h1{font-size:23px;line-height:30px;font-weight:600;letter-spacing:-.6px;margin:0 0 16px}
+strong,b{font-weight:600}
+nav{flex-wrap:wrap;margin-bottom:16px;gap:6px}
+nav button{border-radius:24px;padding:6px 12px;font-size:13px}
+nav button[aria-pressed=true]{background:#101419;color:white}
+.tools{margin-left:auto}
+#play,.send{background:#0070ff;
+color:white}#play:hover,.send:hover{background:#2b7fff}#stage{display:flex;
+justify-content:center;
+gap:20px}section{width:448px;
+min-width:0;
+max-width:100%}.chat{position:relative;
+background:white;
+border-radius:16px;
+box-shadow:0 6px 26px #21375312;
+display:flex;
+flex-direction:column;
+height:clamp(340px,calc(100dvh - 211px),720px);
+color:black;
+overflow:hidden}.head{display:flex;
+gap:20px;
+align-items:center;
+padding:0 20px 0 16px;
+min-height:56px}.head b{margin-right:auto}.head img{width:16px}.flow{overflow:auto;
+overscroll-behavior:contain;
+overflow-anchor:none;
+scrollbar-width:thin;
+scrollbar-color:#cdd7e3 transparent;
+flex:1;
+outline-offset:-3px}.log{padding:0 16px 36px;
+display:flex;
+flex-direction:column;
+gap:20px;
+overflow-wrap:anywhere}.user{max-width:90%;
+align-self:flex-end;
+background:#f1f4f9;
+padding:10px 12px;
+border-radius:12px 12px 3px 12px}.answer p{margin:0 0 10px}.answer p:last-child{margin:0}.actions{margin:12px 0 0 -6px;
+gap:4px}.actions img{padding:6px;
+width:28px}.compose{position:relative;
+border:1px solid #dce3eb;
+border-radius:12px;
+min-height:50px;
+padding:8px 8px 8px 12px;
+margin:-12px 16px 16px;
+background:white}.compose input{width:0;
+flex:1;
+outline:0;
+border:0;
+padding:0}.compose input::placeholder{color:#8da1b4}.send{display:grid;
+place-items:center;
+padding:8px}.send img{filter:brightness(0) invert(1)}.jump{position:absolute;
+bottom:76px;
+left:50%;
+transform:translateX(-50%);
+border:1px solid #dce3eb;
+box-shadow:0 2px 9px #132a431c;
+border-radius:24px;
+padding:6px 11px;
+font-size:13px}.jump img{vertical-align:middle;
+transform:rotate(-90deg);
+width:16px} [hidden]{display:none!important}.card{border:1px solid #dce3eb;
+padding:8px;
+border-radius:16px;
+margin-top:8px}.card>img:first-child{width:44px;
+height:44px;
+object-fit:cover;
+border-radius:12px;
+background:#edf6ff;
+align-self:start}.card>img.symbol{padding:11px}.card>img:last-child{margin-left:auto;
+width:20px}.card span{display:block;
+color:#5e6e7c;
+margin-top:3px}.more{padding:6px 0;
+color:#5e6e7c;
+margin-top:5px}.more:hover{background:white;
+color:#232c35}.appear{animation:appear .24s both}@keyframes appear{from{opacity:0}}.wait{color:#657584}@media(max-width:800px){main{padding:14px 12px}nav button{font-size:12px;padding:5px 10px}.tools{margin-left:0}.chat{height:clamp(315px,calc(100dvh - 244px),680px)}}@media(prefers-reduced-motion:reduce){.appear{animation:none}}
+nav{justify-content:center}h1{text-align:center}.head{padding:0 12px 0 16px}.head .tools{gap:4px;margin-left:auto}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tools button,.tools #play{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px;background:white;color:#49545d;font-size:0}.tools button:hover,.tools #play:hover{background:#f1f4f9;color:#000}.tools button:before{content:"";position:absolute;width:18px;height:18px;background:currentColor;mask:var(--asset) center/contain no-repeat}#reset{--asset:url(assets/ds-arrow-left.svg)}#reset:before{border-left:2px solid currentColor;mask:var(--asset) center/contain no-repeat,linear-gradient(black,black) left 3px center/1.5px 13px no-repeat}#play{--asset:url(assets/play.svg)}#play.repeat{--asset:url(assets/refresh.svg)}.tools button:is(:hover,:focus-visible):after{content:attr(aria-label);position:absolute;top:36px;right:0;background:#111;color:white;border-radius:7px;white-space:nowrap;font-size:12px;padding:4px 9px;z-index:6;pointer-events:none}.flow{scrollbar-width:none;position:relative}.flow::-webkit-scrollbar{display:none}.chat:after{content:'';position:absolute;right:4px;top:var(--sy,56px);height:var(--sh,0px);width:4px;border-radius:4px;background:#b9c6d3;pointer-events:none;opacity:0;transition:opacity .15s}.chat.manual:after{opacity:1}.chat{height:clamp(315px,calc(100dvh - 156px),720px)}@media(max-width:800px){.chat{height:clamp(310px,calc(100dvh - 195px),680px)}}</style>
+<main><h1>Прокрутка переписки</h1>
+<nav aria-label="Сценарии"><button>Отправка из истории</button><button>Короткий ответ</button><button>Длинный ответ</button><button>Чтение во время ответа</button><button>Раскрытие материалов</button>
+</nav><div class="tools"><button id="reset" aria-label="Сначала">Сначала</button><button id="play">Отправить</button></div>
+<div id="stage"></div></main>
+<script>
+const $=s=>document.querySelector(s),stage=$('#stage'),play=$('#play'),chips=[...document.querySelectorAll('nav > button')]
+const materials=[['Как сделать возврат на кассе','Статья базы знаний'],
+['Памятка по возврату.pdf','Файл курса «Возвраты в магазине»'],
+['Возвраты в магазине','Онлайн-курс'],
+['Как найти покупку по дате и сумме','Статья курса «Работа на кассе»'],
+['Чек-лист кассира.pdf','Файл базы знаний'],
+['Возврат онлайн-заказа','Статья базы знаний'],
+['Если покупатель потерял чек','Статья курса «Возвраты в магазине»'],
+['Возврат на карту.pdf','Файл базы знаний'],
+['Спорные ситуации на кассе','Статья базы знаний'],
+['Заявление на возврат.pdf','Файл базы знаний']]
+const historyPairs=[['Найди материалы по возвратам','В базе знаний есть инструкция «Как сделать возврат на кассе». В курсе «Возвраты в магазине» ещё есть памятка для кассира.'],
+['Как найти покупку без чека?','Открой журнал продаж и выбери дату покупки. Если за день было много операций, сузь поиск по сумме или названию товара.'],
+['А если покупок несколько?','Сравни состав каждого чека. Уточни у покупателя, что ещё он купил в тот день и каким способом оплатил покупку.'],
+['Где посмотреть способ оплаты?','Открой карточку продажи. Способ оплаты указан рядом с итоговой суммой в разделе «Оплата».'],
+['Дай упражнение на эту тему','Представь, что покупатель помнит только день покупки и примерную сумму. В журнале три похожие продажи. Что спросишь у покупателя?'],
+['Что ещё он покупал?','Да, состав корзины поможет отличить одну продажу от другой. Ещё можно уточнить время покупки и способ оплаты.'],
+['Что повторить перед сменой?','Повтори поиск по журналу продаж и разбор похожих чеков. Для практики подойдёт раздел «Спорные ситуации на кассе».']]
+const paragraphs=['Разберём поиск покупки без чека на примере из обучения.','1. Уточни дату покупки. Если покупатель не помнит точный день, попроси назвать примерный период.','2. Открой журнал продаж. Выбери нужный магазин и укажи даты начала и конца поиска.','3. Уточни сумму покупки. Если покупатель помнит её примерно, оставь небольшой диапазон и проверь результаты за весь день.','4. Сравни товары в чеках. Уточни название, количество и другие позиции в корзине.','5. Проверь время операции. Если осталось несколько похожих продаж, спроси, утром или вечером покупатель был в магазине.','6. Сверь способ оплаты. В карточке продажи он указан в разделе «Оплата» рядом с итоговой суммой.','7. Открой найденную продажу. Вместе с покупателем проверь дату, список товаров и итоговую сумму.','8. Если остались сомнения, попроси старшего смены помочь с проверкой. Расскажи, какие операции уже проверил.','Для тренировки попробуй найти две покупки за один день с одинаковой суммой и объяснить, чем они отличаются.']
+const actions='<div class="actions appear"><img src="assets/message-copy.svg"><img src="assets/message-like.svg"><img src="assets/message-dislike.svg"></div>'
+let mode=0,panels=[],run=0,started=false
+function card(i){const [title,type]=materials[i];
+return '<div class="card appear"><img '+(i===2?'src="assets/material-course-cover.png"':'class="symbol" src="'+(title.endsWith('pdf')?'assets/material-file-v2.svg':'assets/material-kb-article.svg')+'"')+'><div><b>'+title+'</b><span>'+type+'</span></div><img src="assets/material-arrow.svg"></div>'}
+function item(log,cls,txt){let e=document.createElement('div');
+e.className=cls;
+e.textContent=txt;
+log.append(e);
+return e}
+const controls=$('.tools')
+function make(){
+const section=document.createElement('section');
+section.innerHTML='<div class="chat"><div class="head"><b>Skillaz AI</b><span class="sr" role="status"></span></div><div class="flow" tabindex="0"><div class="log"></div></div><div class="compose"><input placeholder="Написать сообщение" aria-label="Пример сообщения"><button class="send" aria-label="Отправить"><img src="assets/composer-send.svg"></button></div><button hidden class="jump"><img src="assets/ds-arrow-left.svg"> <span></span></button></div>'
+stage.append(section);section.querySelector('.head').append(controls);
+let q=s=>section.querySelector(s),flow=q('.flow'),log=q('.log'),input=q('input'),jump=q('.jump'),status=q('.sr')
+const p={section,flow,log,input,status,follow:true,unread:false,bottom:()=>Math.max(0,flow.scrollHeight-flow.clientHeight),end:()=>p.bottom()-flow.scrollTop<3}
+p.refresh=()=>{jump.hidden=p.end()||(!started&&mode===0);
+jump.querySelector('span').textContent=p.unread&&!p.end()?'К ответу':'';
+if(p.end())p.unread=false}
+let prev=0,hideTimer
+const chat=q('.chat')
+function showThumb(){
+ if(!p.bottom())return
+ let h=flow.clientHeight-20,thumb=h*flow.clientHeight/flow.scrollHeight
+ chat.style.setProperty('--sh',thumb+'px')
+ chat.style.setProperty('--sy',(flow.offsetTop+4+(h-thumb)*flow.scrollTop/p.bottom())+'px')
+ chat.classList.add('manual');clearTimeout(hideTimer);hideTimer=setTimeout(()=>chat.classList.remove('manual'),650)
+}
+for(const ev of ['wheel','touchmove','keydown'])flow.addEventListener(ev,()=>requestAnimationFrame(showThumb),{passive:true})
+flow.onscroll=()=>{if(flow.scrollTop<prev-1&&!p.auto)p.follow=false;
+if(p.end())p.follow=true;
+prev=flow.scrollTop;
+p.refresh()}
+flow.addEventListener('wheel',e=>{if(e.deltaY<0){p.follow=false;
+p.auto=false}},{passive:true})
+jump.onclick=()=>{p.follow=true;
+p.pinned=true;
+flow.scrollTop=p.bottom();
+status.textContent='В конце переписки';
+p.refresh()}
+p.place=()=>{if(flow.scrollTop<prev-1)p.follow=false;if(p.follow){let limit=p.pinned?Infinity:p.answer.getBoundingClientRect().top-flow.getBoundingClientRect().top+flow.scrollTop-12;
+flow.scrollTop=Math.min(p.bottom(),limit);prev=flow.scrollTop;
+if(!p.end())p.follow=false}p.refresh()}
+for(const [a,b] of historyPairs){item(log,'user',a);
+item(log,'answer',b).insertAdjacentHTML('beforeend',actions)}
+input.value=['А если я не знаю точную сумму?','Где найти памятку?','Расскажи подробнее по шагам','Как найти покупку без чека?','',''][mode]
+input.readOnly=true;
+q('.send').hidden=!input.value;
+q('.send').onclick=start;
+input.onkeydown=e=>{if(e.key==='Enter')start()}
+if(mode===4){item(log,'user','Найди материалы по возвратам');
+let a=item(log,'answer','Нашёл 10 подходящих материалов');
+a.insertAdjacentHTML('beforeend',[0,1,2].map(card).join('')+'<div class="extra"></div><button class="more">Показать все 10 ⌄</button>'+actions);
+q('.more').onclick=()=>{let more=q('.extra'),open=!!more.children.length,y=flow.scrollTop;
+more.innerHTML=open?'':[3,4,5,6,7,8,9].map(card).join('');
+q('.more').textContent=open?'Показать все 10 ⌄':'Свернуть ⌃';
+flow.scrollTop=y;
+status.textContent=open?'3 из 10':'10 из 10';
+p.refresh()}}
+p.init=()=>{flow.scrollTop=mode===0?215:p.bottom();
+prev=flow.scrollTop;
+p.refresh()};
+p.init()
+new ResizeObserver(()=>{if(!section.isConnected||!flow.clientHeight)return;
+if(mode===0&&!started){p.init();
+return}if(p.follow&&mode!==0)flow.scrollTop=p.bottom();
+p.refresh()}).observe(flow)
+return p}
+
+function reset(){
+ run++;started=false;stage.replaceChildren()
+ chips.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
+ play.classList.remove('repeat');play.hidden=mode===4;play.setAttribute('aria-label',mode===0?'Отправить':'Запустить');play.textContent=''
+ panels=[make()]
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+async function start(){
+if(started)reset();
+started=true;
+let id=run;
+play.setAttribute('aria-label','Повторить');play.classList.add('repeat')
+panels.forEach((p,i)=>{item(p.log,'user appear',p.input.value);
+p.input.value='';
+p.section.querySelector('.send').hidden=true;
+p.follow=true;
+p.unread=!p.follow;
+if(p.follow)p.flow.scrollTo({top:p.bottom(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+p.status.textContent=p.follow?'Отправлено':'Сообщение внизу';
+p.refresh()})
+await sleep(550);
+if(id!==run)return
+for(const p of panels){p.answer=item(p.log,'answer wait','Думаю');
+if(p.follow)p.place()}
+await sleep(580);
+if(id!==run)return
+for(const p of panels){p.answer.textContent='';
+p.answer.className='answer'}
+const lines=mode===0?['Укажи примерный диапазон суммы и дату покупки. Если совпадений несколько, сравни товары в чеках.']:mode===1?['Памятка лежит в курсе «Возвраты в магазине», в разделе «Работа на кассе».']:paragraphs
+for(const line of lines){for(const p of panels)p.answer.append(document.createElement('p'))
+for(const word of line.split(' ')){if(id!==run)return;
+for(const p of panels){let span=document.createElement('span');
+span.className='appear';
+span.textContent=word+' ';
+p.answer.lastElementChild.append(span);
+p.place();
+p.status.textContent=p.follow?'Пишет ответ':'Позиция сохранена'}await sleep(mode===3?110:65)}}
+if(id!==run)return
+for(const p of panels){p.answer.insertAdjacentHTML('beforeend',actions);
+p.place();
+p.status.textContent=p.end()?'Конец ответа':p.unread?'Ответ внизу':'Продолжение ниже'}}
+play.onclick=start;$('#reset').onclick=reset;
+chips.forEach((b,i)=>b.onclick=()=>{mode=i;reset()})
+reset()
+document.fonts.ready.then(()=>{if(!started)panels.forEach(p=>p.init())})
+</script></html>
