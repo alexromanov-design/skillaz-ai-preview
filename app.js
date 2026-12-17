@@ -1,8 +1,8 @@
 import { attachScrollbar } from './chat-scrollbar.js';
 import { setupSources } from './source-popovers.js';
-import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js';
-import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js';
-import { panel, shell } from './views.js';
+import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=menu-2';
+import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=menu-2';
+import { panel, shell } from './views.js?v=menu-2';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
