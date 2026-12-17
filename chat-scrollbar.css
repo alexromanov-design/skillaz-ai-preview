@@ -1,0 +1,30 @@
+.scroll-host { scrollbar-width: none; }
+.scroll-host::-webkit-scrollbar { display: none; }
+
+.chat-scrollbar {
+  position: absolute;
+  right: 0;
+  width: 12px;
+  padding: 4px 2px;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+  touch-action: none;
+  user-select: none;
+}
+.chat-scrollbar.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: 100ms;
+}
+.chat-scrollbar > div {
+  width: 8px;
+  border-radius: 12px;
+  background: rgb(52 60 67 / 32%);
+}
+.chat-scrollbar:is(:hover, .is-pressed) { background: rgb(84 96 106 / 4%); }
+.chat-scrollbar:is(:hover, .is-pressed) > div { background: rgb(63 72 80 / 48%); }
+@media (prefers-reduced-motion: reduce) {
+  .chat-scrollbar { transition: none; }
+}

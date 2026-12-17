@@ -1,3 +1,4 @@
+import { attachScrollbar } from './chat-scrollbar.js';
 import { setupSources } from './source-popovers.js';
 import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js';
 import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js';
@@ -25,7 +26,7 @@ const state = {
 
 setupSources(app);
 
-let scrollObserver;
+let scrollObserver, disposeScrollbar;
 function attachScrollButton(conversation) {
   const thread = conversation.querySelector('.conversation');
   if (!thread) return;
@@ -50,6 +51,7 @@ function attachScrollButton(conversation) {
 let renderedPage;
 function render({ resetChat = false, focus = false, scroll = false, target, animateReply = false } = {}) {
   scrollObserver?.disconnect();
+  disposeScrollbar?.();
   const previousConversation = document.querySelector('#chat-scroll');
   const previousScroll = resetChat ? 0 : previousConversation?.scrollTop ?? state.chat?.scroll ?? 0;
   const previousGroups = focus && !resetChat ? Array.from(app.querySelectorAll('.prompt-group'), group => group.open) : [];
@@ -91,6 +93,7 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
       if (offset < 0) conversation.scrollTop += offset - 12;
     }
     attachScrollButton(conversation);
+    disposeScrollbar = attachScrollbar(conversation);
   }
   if (target) document.querySelector(target)?.focus({ preventScroll: true });
   if (focus) document.querySelector('#composer-input')?.focus({ preventScroll: true });

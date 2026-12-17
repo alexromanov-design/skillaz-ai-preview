@@ -1,5 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Прокрутка переписки · Skillaz AI</title>
 <link rel="stylesheet" href="scroll-button.css">
+<link rel="stylesheet" href="chat-scrollbar.css">
 <style>
 @font-face{font-family:Inter;
 src:url(assets/Inter-Regular.ttf)}@font-face{font-family:Inter;
@@ -44,8 +45,7 @@ padding:0 20px 0 16px;
 min-height:56px}.head b{margin-right:auto}.head img{width:16px}.flow{overflow:auto;
 overscroll-behavior:contain;
 overflow-anchor:none;
-scrollbar-width:thin;
-scrollbar-color:#cdd7e3 transparent;
+
 flex:1;
 outline-offset:-3px}.log{padding:0 16px 36px;
 display:flex;
@@ -86,14 +86,16 @@ margin-top:5px}.more:hover{background:white;
 color:#232c35}.appear{animation:appear .24s both}@keyframes appear{from{opacity:0}}.wait{color:#657584}@media(max-width:800px){main{padding:14px 12px}nav button{font-size:12px;padding:5px 10px}.tools{margin-left:0}.chat{height:clamp(315px,calc(100dvh - 244px),680px)}}@media(prefers-reduced-motion:reduce){.appear{animation:none}}
 nav{justify-content:center}h1{text-align:center}.head{padding:0 12px 0 16px}.head .tools{gap:4px;margin-left:auto}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tools button,.tools #play{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px;background:white;color:#49545d;font-size:0}.tools button:hover,.tools #play:hover{background:#f1f4f9;color:#000}.tools button:before{content:"";position:absolute;width:18px;height:18px;background:currentColor;mask:var(--asset) center/contain no-repeat}#reset{--asset:url(assets/play.svg)}
 #reset:before{transform:scaleX(-1);mask:var(--asset) left center/17px 17px no-repeat,linear-gradient(black,black) right 1px center/2px 13px no-repeat}
-#play{--asset:url(assets/play.svg)}#play.repeat{--asset:url(assets/refresh.svg)}.tools button:is(:hover,:focus-visible):after{content:attr(aria-label);position:absolute;top:36px;right:0;background:#111;color:white;border-radius:7px;white-space:nowrap;font-size:12px;padding:4px 9px;z-index:6;pointer-events:none}.flow{scrollbar-width:none;position:relative}.flow::-webkit-scrollbar{display:none}.chat:after{content:'';position:absolute;right:4px;top:var(--sy,56px);height:var(--sh,0px);width:4px;border-radius:4px;background:#b9c6d3;pointer-events:none;opacity:0;transition:opacity .15s}.chat.manual:after{opacity:1}.chat{height:clamp(315px,calc(100dvh - 156px),720px)}@media(max-width:800px){.chat{height:clamp(310px,calc(100dvh - 195px),680px)}}
+#play{--asset:url(assets/play.svg)}#play.repeat{--asset:url(assets/refresh.svg)}.tools button:is(:hover,:focus-visible):after{content:attr(aria-label);position:absolute;top:36px;right:0;background:#111;color:white;border-radius:7px;white-space:nowrap;font-size:12px;padding:4px 9px;z-index:6;pointer-events:none}.chat{height:clamp(315px,calc(100dvh - 156px),720px)}@media(max-width:800px){.chat{height:clamp(310px,calc(100dvh - 195px),680px)}}
 .compose .scroll-button{bottom:calc(100% + 17px)}
 </style>
 <main><h1>Прокрутка переписки</h1>
 <nav aria-label="Сценарии"><button>Отправка из истории</button><button>Короткий ответ</button><button>Длинный ответ</button><button>Чтение во время ответа</button><button>Раскрытие материалов</button>
 </nav><div class="tools"><button id="reset" aria-label="Сначала">Сначала</button><button id="play">Отправить</button></div>
 <div id="stage"></div></main>
-<script>
+<script type="module">
+import { attachScrollbar } from './chat-scrollbar.js'
+let disposeScrollbar
 const $=s=>document.querySelector(s),stage=$('#stage'),play=$('#play'),chips=[...document.querySelectorAll('nav > button')]
 const materials=[['Как сделать возврат на кассе','Статья базы знаний'],
 ['Памятка по возврату.pdf','Файл курса «Возвраты в магазине»'],
@@ -130,16 +132,7 @@ stage.append(section);section.querySelector('.head').append(controls);
 let q=s=>section.querySelector(s),flow=q('.flow'),log=q('.log'),input=q('input'),jump=q('.scroll-button'),status=q('.sr')
 const p={section,flow,log,input,status,follow:true,bottom:()=>Math.max(0,flow.scrollHeight-flow.clientHeight),end:()=>p.bottom()-flow.scrollTop<3}
 p.refresh=()=>{jump.hidden=p.end()}
-let prev=0,hideTimer
-const chat=q('.chat')
-function showThumb(){
- if(!p.bottom())return
- let h=flow.clientHeight-20,thumb=h*flow.clientHeight/flow.scrollHeight
- chat.style.setProperty('--sh',thumb+'px')
- chat.style.setProperty('--sy',(flow.offsetTop+4+(h-thumb)*flow.scrollTop/p.bottom())+'px')
- chat.classList.add('manual');clearTimeout(hideTimer);hideTimer=setTimeout(()=>chat.classList.remove('manual'),650)
-}
-for(const ev of ['wheel','touchmove','keydown'])flow.addEventListener(ev,()=>requestAnimationFrame(showThumb),{passive:true})
+let prev=0
 flow.onscroll=()=>{if(flow.scrollTop<prev-1&&!p.auto)p.follow=false;
 if(p.end())p.follow=true;
 prev=flow.scrollTop;
@@ -175,6 +168,7 @@ p.init=()=>{flow.scrollTop=mode===0?215:p.bottom();
 prev=flow.scrollTop;
 p.refresh()};
 p.init()
+disposeScrollbar=attachScrollbar(flow)
 new ResizeObserver(()=>{if(!section.isConnected||!flow.clientHeight)return;
 if(mode===0&&!started){p.init();
 return}if(p.follow&&mode!==0)flow.scrollTop=p.bottom();
@@ -182,6 +176,7 @@ p.refresh()}).observe(flow)
 return p}
 
 function reset(){
+ disposeScrollbar?.()
  run++;started=false;stage.replaceChildren()
  chips.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
  play.classList.remove('repeat');play.hidden=mode===4;play.setAttribute('aria-label',mode===0?'Отправить':'Запустить');play.textContent=''
