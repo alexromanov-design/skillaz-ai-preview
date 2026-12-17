@@ -17,18 +17,11 @@ border:none;
 background:white;
 border-radius:9px;
 padding:8px 12px;
-font-weight:500}button:hover,select:hover{background-color:#e5eaf2}button:focus-visible,select:focus-visible{outline:2px solid #0070ff}.tools,.cap,.compose,.actions,.card,nav{display:flex;align-items:center;gap:8px}
-main{max-width:1080px;margin:auto;padding:22px 20px}
-h1{font-size:23px;line-height:30px;font-weight:600;letter-spacing:-.6px;margin:0 0 16px}
+font-weight:500}button:hover,select:hover{background-color:#e5eaf2}button:focus-visible,select:focus-visible{outline:2px solid #0070ff}.compose,.actions,.card{display:flex;align-items:center;gap:8px}
 strong,b{font-weight:600}
-nav{flex-wrap:wrap;margin-bottom:16px;gap:6px}
-nav button{border-radius:24px;padding:6px 12px;font-size:13px}
-nav button[aria-pressed=true]{background:#101419;color:white}
-.tools{margin-left:auto}
-#play,.send{background:#0070ff;
-color:white}#play:hover,.send:hover{background:#2b7fff}#stage{display:flex;
-justify-content:center;
-gap:20px}section{width:448px;
+.send{background:#0070ff;color:white}.send:hover{background:#2b7fff}
+#stage{display:flex;justify-content:center}
+#stage section{width:448px;
 min-width:0;
 max-width:100%}.chat{position:relative;
 background:white;
@@ -36,12 +29,12 @@ border-radius:16px;
 box-shadow:0 6px 26px #21375312;
 display:flex;
 flex-direction:column;
-height:clamp(340px,calc(100dvh - 211px),720px);
+
 color:black;
 overflow:hidden}.head{display:flex;
 gap:20px;
 align-items:center;
-padding:0 20px 0 16px;
+padding:0 12px 0 16px;
 min-height:56px}.head b{margin-right:auto}.head img{width:16px}.flow{overflow:auto;
 overscroll-behavior:contain;
 overflow-anchor:none;
@@ -83,15 +76,42 @@ color:#5e6e7c;
 margin-top:3px}.more{padding:6px 0;
 color:#5e6e7c;
 margin-top:5px}.more:hover{background:white;
-color:#232c35}.appear{animation:appear .24s both}@keyframes appear{from{opacity:0}}.wait{color:#657584}@media(max-width:800px){main{padding:14px 12px}nav button{font-size:12px;padding:5px 10px}.tools{margin-left:0}.chat{height:clamp(315px,calc(100dvh - 244px),680px)}}@media(prefers-reduced-motion:reduce){.appear{animation:none}}
-nav{justify-content:center}h1{text-align:center}.head{padding:0 12px 0 16px}.head .tools{gap:4px;margin-left:auto}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tools button,.tools #play{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px;background:white;color:#49545d;font-size:0}.tools button:hover,.tools #play:hover{background:#f1f4f9;color:#000}.tools button:before{content:"";position:absolute;width:18px;height:18px;background:currentColor;mask:var(--asset) center/contain no-repeat}#reset{--asset:url(assets/play.svg)}
-#reset:before{transform:scaleX(-1);mask:var(--asset) left center/17px 17px no-repeat,linear-gradient(black,black) right 1px center/2px 13px no-repeat}
-#play{--asset:url(assets/play.svg)}#play.repeat{--asset:url(assets/refresh.svg)}.tools button:is(:hover,:focus-visible):after{content:attr(aria-label);position:absolute;top:36px;right:0;background:#111;color:white;border-radius:7px;white-space:nowrap;font-size:12px;padding:4px 9px;z-index:6;pointer-events:none}.chat{height:clamp(315px,calc(100dvh - 156px),720px)}@media(max-width:800px){.chat{height:clamp(310px,calc(100dvh - 195px),680px)}}
+color:#232c35}.appear{animation:appear .24s both}@keyframes appear{from{opacity:0}}.wait{color:#657584}@media(prefers-reduced-motion:reduce){.appear{animation:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+main{max-width:920px;margin:auto;padding:32px 24px;display:grid;grid-template-columns:1fr minmax(360px,448px);gap:48px}
+h1{font-size:26px;line-height:32px;margin-bottom:24px}
+nav{display:grid;gap:4px}
+nav button,#reset{background:transparent;border:0;border-radius:12px;padding:12px 16px;text-align:left;font-weight:500}
+nav button:hover,#reset:hover{background:white}
+nav button[aria-pressed=true]{background:black;color:white}
+nav span{display:inline-block;width:32px;opacity:.65;font-variant-numeric:tabular-nums}
+#tip{margin:20px 0 12px;color:#49545d;line-height:22px}
+#reset{color:#0070ff;padding:8px 0}
+.chat{position:relative;inset:auto;width:100%;height:clamp(420px,calc(100dvh - 64px),720px)}
+ #stage{min-width:0}
+@media(max-width:760px){
+main{display:block;padding:16px}
+h1{font-size:20px;margin-bottom:8px}
+nav{display:flex;overflow:auto}
+nav button{white-space:nowrap;padding:8px 12px}
+nav span{display:none}
+#tip{margin:12px 0 0}
+.chat{height:clamp(400px,calc(100dvh - 214px),650px)}
+}
+h1{margin-top:0;letter-spacing:-.025em}
+#play{background:#0070ff;color:white;margin-right:12px}
+#play:hover{background:#2b7fff}
+#reset:hover{background:transparent;color:#005acc}
+@media(max-width:760px){.chat{margin-top:12px}}
 .compose .scroll-button{bottom:calc(100% + 17px)}
 </style>
-<main><h1>Прокрутка переписки</h1>
+<main><div><h1>Прокрутка переписки</h1>
 <nav aria-label="Сценарии"><button>Отправка из истории</button><button>Короткий ответ</button><button>Длинный ответ</button><button>Чтение во время ответа</button><button>Раскрытие материалов</button>
-</nav><div class="tools"><button id="reset" aria-label="Сначала">Сначала</button><button id="play">Отправить</button></div>
+</nav>
+<p id="tip" aria-live="polite"></p>
+<button id="play">Запустить</button><button id="reset">Сначала</button>
+</div>
 <div id="stage"></div></main>
 <script type="module">
 import { attachScrollbar } from './chat-scrollbar.js'
@@ -124,11 +144,11 @@ e.className=cls;
 e.textContent=txt;
 log.append(e);
 return e}
-const controls=$('.tools')
+
 function make(){
 const section=document.createElement('section');
 section.innerHTML='<div class="chat"><div class="head"><b>Skillaz AI</b><span class="sr" role="status"></span></div><div class="flow" tabindex="0"><div class="log"></div></div><div class="compose"><button type="button" class="scroll-button" aria-label="К последнему сообщению" hidden></button><input placeholder="Написать сообщение" aria-label="Пример сообщения"><button class="send" aria-label="Отправить"><img src="assets/composer-send.svg"></button></div></div>'
-stage.append(section);section.querySelector('.head').append(controls);
+stage.append(section);
 let q=s=>section.querySelector(s),flow=q('.flow'),log=q('.log'),input=q('input'),jump=q('.scroll-button'),status=q('.sr')
 const p={section,flow,log,input,status,follow:true,bottom:()=>Math.max(0,flow.scrollHeight-flow.clientHeight),end:()=>p.bottom()-flow.scrollTop<3}
 p.refresh=()=>{jump.hidden=p.end()}
@@ -154,7 +174,7 @@ input.value=['А если я не знаю точную сумму?','Где н�
 input.readOnly=true;
 q('.send').hidden=!input.value;
 q('.send').onclick=start;
-input.onkeydown=e=>{if(e.key==='Enter')start()}
+input.onkeydown=e=>{if(e.key==='Enter' && input.value)start()}
 if(mode===4){item(log,'user','Найди материалы по возвратам');
 let a=item(log,'answer','Нашёл 10 подходящих материалов');
 a.insertAdjacentHTML('beforeend',[0,1,2].map(card).join('')+'<div class="extra"></div><button class="more">Показать все 10 ⌄</button>'+actions);
@@ -179,7 +199,10 @@ function reset(){
  disposeScrollbar?.()
  run++;started=false;stage.replaceChildren()
  chips.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
- play.classList.remove('repeat');play.hidden=mode===4;play.setAttribute('aria-label',mode===0?'Отправить':'Запустить');play.textContent=''
+ $('#tip').textContent=tips[mode]
+ play.hidden=mode===4
+ play.textContent=mode===0?'Отправить':'Запустить'
+ $('#reset').textContent=mode===4?'Повторить сценарий':'Сначала'
  panels=[make()]
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
@@ -187,7 +210,7 @@ async function start(){
 if(started)reset();
 started=true;
 let id=run;
-play.setAttribute('aria-label','Повторить');play.classList.add('repeat')
+play.textContent='Повторить сценарий'
 panels.forEach((p,i)=>{item(p.log,'user appear',p.input.value);
 p.input.value='';
 p.section.querySelector('.send').hidden=true;
@@ -219,12 +242,25 @@ p.place();
 p.status.textContent=p.end()?'Конец ответа':'Продолжение ниже'}}
 play.onclick=start;$('#reset').onclick=reset;
 const scenarios = ['history', 'short-answer', 'long-answer', 'reading', 'materials']
+const tips = [
+  'Вы читаете старые сообщения. Отправьте подготовленный вопрос и посмотрите, как чат вернётся в конец переписки.',
+  'Запустите ответ. Короткое сообщение появится целиком над полем ввода.',
+  'Запустите ответ. Когда он перестанет помещаться, начало останется на экране. Нажмите стрелку вниз, чтобы перейти к концу.',
+  'Запустите ответ и прокрутите переписку вверх. Чат сохранит место, где вы читаете. Стрелка вернёт вас к новым сообщениям.',
+  'Нажмите «Показать все 10». Список раскроется на месте. Прокрутите его до конца и нажмите «Свернуть».'
+]
 function openScenario(){
   const requested = new URL(location.href).searchParams.get('scenario')
   mode = Math.max(0, scenarios.indexOf(requested))
   reset()
+  const nav = chips[mode].parentElement
+  nav.scrollLeft = chips[mode].offsetLeft - nav.offsetLeft
 }
 chips.forEach((chip, index) => {
+  const number = document.createElement('span')
+  number.textContent = String(index + 1).padStart(2, '0')
+  number.setAttribute('aria-hidden', 'true')
+  chip.prepend(number)
   chip.onclick = () => {
     const url = new URL(location.href)
     url.searchParams.set('scenario', scenarios[index])
