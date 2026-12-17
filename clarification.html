@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Уточняющие вопросы · Skillaz AI</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="chat-scrollbar.css">
+<style>
+main{max-width:920px;margin:auto;padding:32px 24px;display:grid;grid-template-columns:1fr minmax(360px,448px);gap:48px}
+h1{font-size:26px;line-height:32px;margin-bottom:24px}
+nav{display:grid;gap:4px}
+nav button,#reset{background:transparent;border:0;border-radius:12px;padding:12px 16px;text-align:left;font-weight:500}
+nav button:hover,#reset:hover{background:white}
+nav button[aria-pressed=true]{background:black;color:white}
+nav span{display:inline-block;width:32px;opacity:.65;font-variant-numeric:tabular-nums}
+#tip{margin:20px 0 12px;color:var(--secondary);line-height:22px}
+#reset{color:var(--accent);padding:8px 0}
+#preview .assistant-panel{position:relative;inset:auto;width:100%;height:clamp(420px,calc(100dvh - 64px),720px)}
+#preview .assistant-header button{display:none}
+#preview .prompt-chips{padding:0}
+#preview{min-width:0}
+@media(max-width:760px){
+main{display:block;padding:16px}
+h1{font-size:20px;margin-bottom:8px}
+nav{display:flex;overflow:auto}
+nav button{white-space:nowrap;padding:8px 12px}
+nav span{display:none}
+#tip{margin:12px 0 0}
+#preview .assistant-panel{height:clamp(400px,calc(100dvh - 214px),650px)}
+}
+</style>
+<main>
+<section>
+<h1>Уточняющие вопросы</h1>
+<nav aria-label="Сценарии"></nav>
+<p id="tip" aria-live="polite"></p>
+<button id="reset">Повторить сценарий</button>
+</section>
+<div id="preview"></div>
+</main>
+<script type="module" src="clarification.js"></script>
+</html>
