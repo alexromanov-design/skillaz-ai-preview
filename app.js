@@ -1,7 +1,7 @@
 import { attachScrollbar } from './chat-scrollbar.js';
 import { setupSources } from './source-popovers.js';
 import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js';
-import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js';
+import { clarificationChoice, searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js';
 import { panel, shell } from './views.js';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
@@ -320,7 +320,7 @@ async function requestReply(kind, text) {
 
 function refineSearch(message, option, text) {
   message.clarified = true;
-  message.expanded = false;
+
   user(text);
   state.draft = '';
   requestReply('refinement', option);
@@ -334,10 +334,11 @@ function submit(value, forced) {
     ? normalizeSearchQuery(text) : text;
   const previous = chat.messages.at(-1);
   if (!forced && previous?.clarification && !previous.clarified) {
-    const choice = previous.clarification.find(([, label]) => label.toLowerCase() === text.toLowerCase());
-    if (choice) {
-      refineSearch(previous, choice[0], text);
-      return;
+    const choice = clarificationChoice(previous.clarification, text);
+    if (choice) return refineSearch(previous, choice, text);
+    previous.clarified = true;
+    if (/видео|вебинар|памятк|файл|стать|инструкц|аудио/i.test(text) && !/переговор|как |другого магазин/i.test(text)) {
+      forced = 'results';
     }
   }
   const kind = forced || intentFor(query, chat.mode, chat.pending);
@@ -588,6 +589,28 @@ function syncToolbar(id) {
   }
 }
 
+function startClarification(id) {
+  const open = id === 'clarify-open';
+  user(open ? 'Найди инструкцию' : 'Найди материалы по возвратам');
+  if (open) {
+    say('Что вы хотите сделать? Опишите ситуацию, и я поищу инструкцию.', { clarification: [] });
+  } else {
+    const results = returnsSearchReply();
+    if (id === 'clarify-history') say(results.text, results);
+    else say('Что именно вас интересует в возвратах?', { clarification: results.clarification });
+  }
+  const question = state.chat.messages.at(-1);
+  if (id === 'clarify-choice') return refineSearch(question, 'receipt', 'Возврат без чека');
+  if (id === 'clarify-history') {
+    question.clarified = true;
+    user('Возврат онлайн-заказа');
+    reply('refinement', 'online');
+  }
+  if (id === 'clarify-write') state.draft = 'Хочу видео, где показывают возврат на кассе';
+  if (id === 'clarify-switch') state.draft = 'Найди обучение по переговорам с клиентами';
+  render({ focus: true, scroll: id === 'clarify-history' });
+}
+
 function startDemo(id) {
   app.scrollTop = 0;
   state.failNext = id === 'retry';
@@ -602,6 +625,7 @@ function startDemo(id) {
     return;
   }
   openEntry(mode, context, '', welcomeGroup);
+  if (id.startsWith('clarify-')) return startClarification(id);
   if (question) submit(question);
 }
 

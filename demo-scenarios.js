@@ -22,6 +22,18 @@ export const demoGroups = [
     ]
   },
   {
+    id: 'clarify',
+    label: 'Уточняющие вопросы',
+    scenarios: [
+      ['clarify-open', 'Без вариантов ответа', 'search'],
+      ['clarify-chips', 'С чипами', 'search'],
+      ['clarify-choice', 'Выбор варианта', 'search'],
+      ['clarify-write', 'Свой ответ', 'search'],
+      ['clarify-history', 'Вопрос в истории', 'search'],
+      ['clarify-switch', 'Смена темы', 'search']
+    ]
+  },
+  {
     id: 'search',
     label: 'Поиск материалов',
     scenarios: [
