@@ -48,3 +48,12 @@ output{font-weight:600;font-variant-numeric:tabular-nums}
   aside{width:100%;padding:0 16px}
   h1{font-size:24px;line-height:32px}
 }
+
+.loading{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:var(--grey)}
+.loading[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .loading img{animation:rotate 1s linear infinite}
+}
+@keyframes rotate{to{transform:rotate(360deg)}}
+#jump{color:var(--blue)}
+.paging{margin-bottom:20px}

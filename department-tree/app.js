@@ -29,8 +29,21 @@ const sales=add('Департамент корпоративных продаж 
 add('Отдел внутреннего контроля',sales)
 add('Отдел по работе с ключевыми клиентами',sales)
 for(const name of ['Маркетинг и коммуникации','Управление персоналом','Финансовый департамент','Юридический департамент','Проектный офис','Административный департамент','Служба закупок'])add(name)
+const params=new URLSearchParams(location.search)
+const paging=params.get('pagination')==='1'
+if(paging){
+  const cities=[
+    'Архангельск','Астрахань','Барнаул','Белгород','Брянск','Владивосток','Владимир',
+    'Волгоград','Воронеж','Екатеринбург','Ижевск','Иркутск','Казань','Калининград',
+    'Калуга','Кемерово','Киров','Краснодар','Красноярск','Курск','Липецк','Москва',
+    'Нижний Новгород','Новосибирск','Омск','Оренбург','Пермь','Ростов-на-Дону',
+    'Самара','Санкт-Петербург','Саратов','Тверь','Томск','Тула','Уфа','Хабаровск',
+    'Челябинск','Ярославль'
+  ]
+  for(const city of cities)add('Филиал · '+city)
+}
 const roots=items.filter(node=>!node.parent)
-const requested=Number(new URLSearchParams(location.search).get('level'))
+const requested=paging?1:Number(params.get('level'))
 const level=[6,10].includes(requested)?requested:1
 const path=[it,security,center,division,group,sector,team,office,unit]
 const expanded=new Set(path.slice(0,level-1))
@@ -148,14 +161,69 @@ function branch(node,flat=false){
   show()
   return block
 }
+const pageSize=20
+const demoDelay=1600
+const threshold=88
+const loader=get('.loading')
+const jump=get('#jump')
+let pending=null
+let rootCount=pageSize
+let pageRows=[]
+let visibleCount=0
+let currentTerm=''
+function cancelLoad(){
+  clearTimeout(pending)
+  pending=null
+  loader.hidden=true
+}
+function progress(){
+  get('#progress').textContent='Загружено '+visibleCount+' из '+pageRows.length
+  jump.hidden=visibleCount>=pageRows.length
+  jump.disabled=pending!==null
+}
+function requestMore(){
+  if(!paging||pending!==null||visibleCount>=pageRows.length||!list.clientHeight)return
+  if(list.scrollHeight-list.scrollTop-list.clientHeight>threshold)return
+  loader.hidden=false
+  pending=setTimeout(()=>{
+    const next=pageRows.slice(visibleCount,visibleCount+pageSize)
+    for(const node of next){
+      const block=branch(node,Boolean(currentTerm))
+      list.append(block)
+      block.querySelectorAll('span[data-full]').forEach(shorten)
+    }
+    visibleCount+=next.length
+    if(!currentTerm)rootCount=visibleCount
+    cancelLoad()
+    progress()
+  },demoDelay)
+  progress()
+}
+if(paging){
+  get('.paging').hidden=false
+  get('.intro').hidden=true
+  list.addEventListener('scroll',requestMore)
+  jump.onclick=()=>{
+    list.scrollTop=list.scrollHeight
+    requestMore()
+    get('article').scrollIntoView({block:'nearest'})
+  }
+}
 function render(){
+  cancelLoad()
   const term=search.value.trim().toLowerCase()
   const rows=term?items.filter(x=>x.name.toLowerCase().includes(term)):roots
   fitTree()
   list.replaceChildren()
   if(term&&term.length<3)list.innerHTML='<p>Введи минимум 3 символа</p>'
   else if(!rows.length)list.innerHTML='<p>Ничего не найдено</p>'
-  else rows.forEach(node=>list.append(branch(node,Boolean(term))))
+  if(term!==currentTerm)visibleCount=term?pageSize:rootCount
+  currentTerm=term
+  pageRows=term&&term.length<3?[]:rows
+  const limit=term?visibleCount:rootCount
+  visibleCount=paging?Math.min(limit,pageRows.length):pageRows.length
+  pageRows.slice(0,visibleCount).forEach(node=>list.append(branch(node,Boolean(term))))
+  if(paging)progress()
   fitNames()
   update()
   meter()
@@ -173,6 +241,7 @@ search.oninput=()=>{
 get('form').onsubmit=e=>{e.preventDefault();search.blur()}
 get('.reset').onclick=()=>{selected.clear();render()}
 function close(){
+  cancelLoad()
   get('section').hidden=true
   get('.open').hidden=false
   get('.open').textContent='Подразделение · '+(saved.size||'Все')
@@ -187,7 +256,7 @@ get('.open').onclick=()=>{
   render()
 }
 const scenes=document.querySelectorAll('.scenes a')
-scenes[[1,6,10].indexOf(level)].setAttribute('aria-current','page')
+scenes[paging?3:[1,6,10].indexOf(level)].setAttribute('aria-current','page')
 render()
 align(level-1,true)
 if(level===10){
