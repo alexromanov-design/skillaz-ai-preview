@@ -18,10 +18,11 @@ section{height:min(800px,calc(100dvh - 48px))}
 .row{display:flex;align-items:stretch}
 label{width:var(--rail);background:white;display:grid;place-items:center;flex:none;cursor:pointer;position:sticky;right:0}
 .name{display:flex;align-items:center;text-align:left;gap:8px;min-height:44px;padding:10px 0;flex:1;min-width:0;padding-left:var(--offset,0px)}
-.name span{width:calc(100cqw - var(--rail) - var(--indent));min-width:0;overflow-wrap:anywhere}
+.name span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;width:calc(100cqw - var(--rail) - var(--indent));min-width:0;overflow-wrap:anywhere}
 .name img{width:16px;flex:none;transform:rotate(-90deg);opacity:.55}
 .name[aria-expanded=true] img{transform:none}
 .name.leaf{padding-left:calc(var(--offset) + var(--indent))}
+.name.flat{display:block}
 .name.flat span{width:100%}
 small{display:block;color:var(--grey);font:400 12px/16px Inter;margin-top:4px}
 @media(max-width:600px){main{padding:0}article{width:100%}section{height:100dvh;border-radius:0}}

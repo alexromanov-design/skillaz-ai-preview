@@ -5,7 +5,7 @@ function add(name,parent=null){
   parent?.children.push(node)
   return node
 }
-const it=add('Департамент информационных технологий и цифровой трансформации')
+const it=add('Департамент информационных технологий и цифровой трансформации корпоративных информационных систем и сервисов для сотрудников региональных подразделений')
 const security=add('Управление информационной безопасности',it)
 const center=add('Центр мониторинга и реагирования на киберугрозы',security)
 const division=add('Отдел реагирования на инциденты информационной безопасности',center)
@@ -17,7 +17,7 @@ const team=add('Команда расследования целевых ата�
 const office=add('Региональное подразделение по Северо-Западному федеральному округу',team)
 const unit=add('Подразделение оперативного контроля',office)
 add('Смена 1',unit)
-add('Дежурная смена центра мониторинга инцидентов информационной безопасности',unit)
+add('Дежурная смена центра мониторинга инцидентов информационной безопасности корпоративной сети и региональных центров обработки данных',unit)
 add('Сектор расследования инцидентов',group)
 add('Группа анализа угроз',division)
 add('Отдел технической экспертизы',center)
@@ -90,7 +90,7 @@ function branch(node,flat=false){
     if(flat&&node.parent){
       const path=document.createElement('small')
       path.textContent=node.path.join(' › ')
-      span.append(path)
+      name.append(path)
     }
     name.onclick=()=>check.click()
     return block

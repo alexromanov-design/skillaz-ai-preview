@@ -18,7 +18,18 @@ async function test(){
       assert(await page.locator('label:visible').evaluateAll(labels=>labels.every(label=>
         Math.abs(label.getBoundingClientRect().right-document.querySelector('.list').getBoundingClientRect().right)<1)))
     }
+    async function checkEllipsis(row){
+      const size=await row.locator('span').evaluate(el=>({
+        height:el.clientHeight,
+        full:el.scrollHeight,
+        line:parseFloat(getComputedStyle(el).lineHeight)
+      }))
+      assert.equal(size.height,3*size.line)
+      assert(size.full>size.height)
+    }
     await page.goto(base)
+    await checkEllipsis(branches.first())
+    await page.locator('article').screenshot({path:'/private/tmp/tree-clamped.png'})
     await position(0)
     const background=()=>branches.first().evaluate(el=>getComputedStyle(el).backgroundColor)
     const initial=await background()
@@ -26,6 +37,10 @@ async function test(){
     assert.equal(await background(),initial)
     await branches.first().click()
     await position(24)
+    await checkEllipsis(branches.first())
+    await page.locator('label').first().click()
+    await checkEllipsis(branches.first())
+    await page.locator('label').first().click()
     await branches.nth(1).click()
     await position(48)
     await page.screenshot({path:'/private/tmp/department-web.png'})
@@ -38,6 +53,7 @@ async function test(){
       await page.setViewportSize({width,height:800})
       await page.goto(base+'?level=10')
       await position(120)
+      await checkEllipsis(page.locator('.row:has(input:checked)'))
       await list.evaluate(el=>el.scrollLeft=0)
       await branches.last().click()
       await position(24,120)
