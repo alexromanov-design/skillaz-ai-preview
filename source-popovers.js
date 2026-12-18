@@ -1,3 +1,5 @@
+import { openSource } from './source-viewer.js';
+
 const gutter = 12;
 const gap = 4;
 
@@ -16,6 +18,7 @@ function place(popup) {
 }
 
 export function setupSources(app) {
+  let restoring = false;
   let preview;
   let hideTimer;
   function hide() {
@@ -25,6 +28,7 @@ export function setupSources(app) {
   }
 
   function show(event) {
+    if (restoring || document.querySelector('dialog.source-viewer[open]')) return;
     const trigger = event.target.closest('[data-preview]');
     if (!trigger && !event.target.closest('.source-popover[popover="manual"]')) return;
     clearTimeout(hideTimer);
@@ -65,6 +69,15 @@ export function setupSources(app) {
     hide();
     app.querySelector('.step-list:popover-open')?.hidePopover();
   }
+  app.addEventListener('click', event => {
+    const link = event.target.closest('a[data-material-preview]');
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const trigger = link.closest('.source-popover')?.previousElementSibling || link;
+    closeFloating();
+    restoring = true;
+    openSource(link, trigger).addEventListener('close', () => { restoring = false; });
+  });
   app.addEventListener('scroll', event => {
     if (event.target.id === 'chat-scroll') closeFloating();
   }, true);

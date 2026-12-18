@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Появление текста ответа · Skillaz AI</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="source-viewer.css">
   <style>
     main { max-width: 1152px; padding: 32px 24px; margin: auto; }
     h1 { margin-bottom: 24px; font-size: 26px; line-height: 34px; }
@@ -107,9 +108,9 @@
     </div>
   </main>
   <script type="module">
-    import { panel } from './views.js';
+    import { panel } from './views.js?v=sources-1';
     import { answerSources, returnsSearchReply } from './model.js';
-    import { setupSources } from './source-popovers.js';
+    import { setupSources } from './source-popovers.js?v=sources-1';
     const preview = document.querySelector('#preview');
     const toggle = document.createElement('button');
     toggle.className = 'button gray small square';

@@ -1,3 +1,4 @@
+import { documents, excerpt, sourceUrl } from './source-viewer.js';
 import { adaptationPrompts, materials, prompts } from './model.js';
 
 export const icon = (name, extra = '') => `<span class="icon ${extra}" aria-hidden="true" style="--icon:url('assets/${name}.svg')"></span>`;
@@ -190,7 +191,7 @@ function reader(page, source) {
         </section>` : ['video', 'scorm', 'webinar', 'audio'].includes(page) ? `<div class="video-placeholder">${icon('ds-play')}<span>${material.title}</span></div><p>${material.description}</p>` : `
         <p>${page === 'lesson' ? 'Покупатель может обратиться за возвратом без бумажного чека. Начните с проверки, можно ли найти запись о покупке.' : 'Для проверки возврата найдите запись о покупке в кассе.'}</p>
         <section class="source-fragment ${source ? 'highlight' : ''}" id="source-fragment">
-          ${pdf ? `<p class="meta">Страница ${page === 'kbfile' ? '2' : '4'}</p>` : ''}<h2>Поиск операции</h2>${excerpts[page] ? `<p>${escape(excerpts[page])}</p>` : ''}
+          ${pdf ? `<p class="meta">Страница ${page === 'kbfile' ? '2' : '4'}</p>` : ''}<h2>Поиск операции</h2>${documents[page] ? `<p>${escape(excerpt(page))}</p>` : ''}
           <ol><li>Уточните дату покупки.</li><li>Найдите операцию в кассе. Если есть несколько совпадений, сверьте сумму или товар.</li><li>Если покупку найти не удалось, обратитесь к старшему кассиру.</li></ol>
         </section>`}
       ${page === 'lesson' ? `<div class="reading-footer">${button('Следующий элемент', 'page:video', { variant: 'primary' })}</div>` : ''}
@@ -284,20 +285,11 @@ function messageActions(message, index, attributes) {
 
 const inlineLimit = 2;
 
-const excerpts = {
-  kbfile: 'Уточните дату покупки у клиента.',
-  lesson: 'Откройте журнал продаж и найдите операции за указанную покупателем дату.',
-  pdf: 'Если найдено несколько операций, уточните у покупателя сумму покупки или наименование товара.',
-  article: 'Для оформления возврата откройте журнал продаж на кассе и выберите операцию, соответствующую покупке клиента.',
-  coursefile: 'Перед оформлением возврата убедитесь, что наименование товара и сумма покупки совпадают с данными кассовой операции.'
-};
-
 function sourceLink(id, ids, { mode = 'row', step } = {}) {
-  const page = { kbfile: 2, pdf: 4, coursefile: 4 }[id];
-  const excerpt = id === 'lesson' && step === 2 ? 'Если покупку найти не удалось, обратитесь к старшему кассиру.' : excerpts[id];
-  const target = `href="?screen=${id}#source-fragment" data-action="source:${id}"`;
+  const { page } = documents[id];
+  const target = `href="${sourceUrl(id, step)}" data-material-preview`;
   const title = escape(materials[id].title);
-  const row = `<a class="source-row" ${target}><span class="source-meta">${icon(materialGlyphs[id])}${page ? 'PDF · стр. ' + page : 'Статья'}</span><strong>${title}</strong><span class="source-quote">${escape(excerpt)}</span></a>`;
+  const row = `<a class="source-row" ${target}><span class="source-meta">${icon(materialGlyphs[id])}${page ? 'PDF · стр. ' + page : 'Статья'}</span><strong>${title}</strong><span class="source-quote">${escape(excerpt(id, step))}</span></a>`;
   if (mode === 'row') return row;
   const number = ids.indexOf(id) + 1;
   return `<a class="citation" ${target} data-preview aria-label="Источник ${number}. ${title}">${number}</a><span class="source-popover" popover="manual" role="dialog" aria-label="Источник ${number}">${row}</span>`;
@@ -311,7 +303,7 @@ function stepSources(message, index, step) {
   const markers = ids.slice(0, visible).map(id => sourceLink(id, message.ids, { mode: 'inline', step })).join('');
   const extra = ids.length - visible;
   const key = `step-sources-${index}-${step}`;
-  const more = extra > 0 ? `<button class="citation-more" type="button" data-preview aria-controls="${key}" aria-label="Источники шага ${step + 1}: ${extra}">+${extra}</button><span id="${key}" class="source-popover" popover="manual" role="dialog" aria-label="Дополнительные источники шага ${step + 1}">${ids.slice(visible).map(id => sourceLink(id, message.ids)).join('')}</span>` : '';
+  const more = extra > 0 ? `<button class="citation-more" type="button" data-preview aria-controls="${key}" aria-label="Источники шага ${step + 1}: ${extra}">+${extra}</button><span id="${key}" class="source-popover" popover="manual" role="dialog" aria-label="Дополнительные источники шага ${step + 1}">${ids.slice(visible).map(id => sourceLink(id, message.ids, { step })).join('')}</span>` : '';
   return `<span class="citation-group">${markers}${more}</span>`;
 }
 
