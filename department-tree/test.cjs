@@ -1,0 +1,61 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const base=process.argv[2]||require('node:url').pathToFileURL(__dirname+'/index.html').href
+async function test(){
+  const browser=await chromium.launch({channel:'chrome'})
+  try{
+    const page=await browser.newPage({viewport:{width:1180,height:840}})
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    page.on('response',response=>{if(!response.ok())errors.push(response.url())})
+    const list=page.locator('.list')
+    const branches=page.locator('button[aria-expanded]:visible')
+    async function position(x,max=x){
+      await page.waitForFunction(([x,max])=>{
+        const el=document.querySelector('.list')
+        return el.scrollLeft===x && el.scrollWidth-el.clientWidth===max
+      },[x,max],{timeout:3000})
+      assert(await page.locator('label:visible').evaluateAll(labels=>labels.every(label=>
+        Math.abs(label.getBoundingClientRect().right-document.querySelector('.list').getBoundingClientRect().right)<1)))
+    }
+    await page.goto(base)
+    await position(0)
+    await branches.first().click()
+    await position(24)
+    await branches.nth(1).click()
+    await position(48)
+    await page.screenshot({path:'/private/tmp/department-web.png'})
+    await branches.nth(1).click()
+    await position(24)
+    await branches.first().click()
+    await position(0)
+    await page.emulateMedia({reducedMotion:'reduce'})
+    for(const width of [320,360,390]){
+      await page.setViewportSize({width,height:800})
+      await page.goto(base+'?level=10')
+      await position(120)
+      await list.evaluate(el=>el.scrollLeft=0)
+      await branches.last().click()
+      await position(24,120)
+      await branches.last().click()
+      await position(0,120)
+      await list.evaluate(el=>el.scrollLeft=72)
+      const search=page.getByRole('searchbox')
+      await search.fill('внутреннего контроля')
+      await position(0)
+      assert.equal(await page.locator('label:visible').count(),2)
+      await page.locator('label').first().click()
+      await search.fill('')
+      await position(72,120)
+      assert.equal(await page.locator('input:checked').count(),2)
+      await page.locator('.apply').click()
+      await page.locator('.open').click()
+      assert.equal(await page.locator('input:checked').count(),2)
+      await page.goto(base+'?level=6')
+      await position(120)
+    }
+    assert.deepEqual(errors,[])
+    console.log('OK',base)
+  }finally{await browser.close()}
+}
+test()

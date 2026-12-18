@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="checkbox" clip-path="url(#clip0_0_1698)">
+<rect id="bg" x="2.41667" y="2.41667" width="15.1667" height="15.1667" rx="3.25" fill="#0070FF" stroke-width="1.5" stroke="#0070FF"/>
+<g id="checkbox check">
+<path id="icon" d="M15.0001 7.91666C15.3255 7.59122 15.3255 7.06358 15.0001 6.73815C14.6746 6.41271 14.147 6.41271 13.8215 6.73815L8.57747 11.9822L5.83339 9.23815C5.50795 8.91271 4.98032 8.91271 4.65488 9.23815C4.32944 9.56358 4.32944 10.0912 4.65488 10.4167L7.98821 13.75C8.31365 14.0754 8.84129 14.0754 9.16672 13.75L15.0001 7.91666Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_1698">
+<rect width="20" height="20" fill="white"/>
+</clipPath>
+</defs>
+</svg>
