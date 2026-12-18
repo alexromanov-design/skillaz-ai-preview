@@ -52,7 +52,37 @@ function meter(){
   get('output').value=Math.round(list.scrollLeft)+' из '+limit+' px'
 }
 list.addEventListener('scroll',meter)
-new ResizeObserver(meter).observe(list)
+const maxLines=3
+function shorten(span){
+  if(!span.clientWidth)return
+  const full=span.dataset.full
+  const limit=parseFloat(getComputedStyle(span).lineHeight)*maxLines
+  span.textContent=full
+  if(span.scrollHeight<=limit)return
+  function fit(parts,separator){
+    for(let count=parts.length-1;count>=2;count--){
+      const end=Math.max(1,Math.round(count/3))
+      const head=parts.slice(0,count-end).join(separator)
+      const tail=parts.slice(-end).join(separator)
+      span.textContent=head+'…'+separator+tail
+      if(span.scrollHeight<=limit)return true
+    }
+    return false
+  }
+  if(!fit(full.split(/\s+/),' '))fit(Array.from(full),'')
+}
+function fitNames(){
+  list.querySelectorAll('span[data-full]').forEach(shorten)
+}
+let previousWidth=0
+new ResizeObserver(()=>{
+  if(previousWidth!==list.clientWidth){
+    previousWidth=list.clientWidth
+    fitNames()
+  }
+  meter()
+}).observe(list)
+document.fonts.ready.then(fitNames)
 function align(depth,instant=false){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   list.scrollTo({left:Math.min(maxScroll,depth*step),behavior:instant||reduced?'instant':'smooth'})
@@ -75,7 +105,9 @@ function branch(node,flat=false){
   block.className='node'
   block.innerHTML='<div class="row"><button class="name"><span></span></button><label><input type="checkbox"></label></div>'
   const name=block.querySelector('button'), span=block.querySelector('span'),check=block.querySelector('input')
+  span.dataset.full=node.name
   span.textContent=node.name
+  name.setAttribute('aria-label',flat?[node.name,...node.path].join(', '):node.name)
   if(flat)name.classList.add('flat')
   else name.style.setProperty('--offset',indent(node.path.length)+'px')
   check.checked=selected.has(node)
@@ -110,6 +142,7 @@ function branch(node,flat=false){
     else expanded.add(node)
     show()
     fitTree()
+    fitNames()
     align(node.path.length+Number(expanded.has(node)))
   }
   show()
@@ -123,6 +156,7 @@ function render(){
   if(term&&term.length<3)list.innerHTML='<p>Введи минимум 3 символа</p>'
   else if(!rows.length)list.innerHTML='<p>Ничего не найдено</p>'
   else rows.forEach(node=>list.append(branch(node,Boolean(term))))
+  fitNames()
   update()
   meter()
 }

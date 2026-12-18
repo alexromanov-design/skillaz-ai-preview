@@ -21,13 +21,21 @@ async function test(){
     async function checkEllipsis(row){
       const size=await row.locator('span').evaluate(el=>({
         height:el.clientHeight,
-        full:el.scrollHeight,
+        text:el.textContent,
+        full:el.dataset.full,
+        contentHeight:el.scrollHeight,
         line:parseFloat(getComputedStyle(el).lineHeight)
       }))
       assert.equal(size.height,3*size.line)
-      assert(size.full>size.height)
+      const parts=size.text.split('…')
+      assert.equal(parts.length,2)
+      assert(parts.every(part=>part.trim().length>0))
+      assert(size.full.startsWith(parts[0]))
+      assert(size.full.endsWith(parts[1].trim()))
+      assert.equal(size.height,size.contentHeight)
     }
     await page.goto(base)
+    await page.evaluate(()=>document.fonts.ready)
     await checkEllipsis(branches.first())
     await page.locator('article').screenshot({path:'/private/tmp/tree-clamped.png'})
     await position(0)
@@ -52,8 +60,10 @@ async function test(){
     for(const width of [320,360,390]){
       await page.setViewportSize({width,height:800})
       await page.goto(base+'?level=10')
+      await page.evaluate(()=>document.fonts.ready)
       await position(120)
       await checkEllipsis(page.locator('.row:has(input:checked)'))
+      if(width===320)await page.locator('article').screenshot({path:'/private/tmp/tree-deep-middle.png'})
       await list.evaluate(el=>el.scrollLeft=0)
       await branches.last().click()
       await position(24,120)
