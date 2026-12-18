@@ -20,6 +20,10 @@ async function test(){
     }
     await page.goto(base)
     await position(0)
+    const background=()=>branches.first().evaluate(el=>getComputedStyle(el).backgroundColor)
+    const initial=await background()
+    await branches.first().hover()
+    assert.equal(await background(),initial)
     await branches.first().click()
     await position(24)
     await branches.nth(1).click()
