@@ -46,11 +46,7 @@ function desktopMenu(page) {
     }).join('')}</nav><div class="menu-support menu-item">${icon('menu-support')}Поддержка</div>`;
 }
 
-function home(entry) {
-  const search = entry === 'home-search';
-  const ask = entry === 'home-ask';
-  const widgetAction = search ? button('Найти материал', 'entry:search', { variant: 'entry-search', glyph: 'entry-search' })
-    : ask ? button('Спросить AI', 'entry:general', { variant: 'entry-ask', glyph: 'entry-ai' }) : '';
+function home() {
   const tabs = [['Что мне сделать сегодня','3'],['Какие курсы мне назначены','11'],['Что у меня по ИПР','1'],['Что важного по адаптации','2'],['Что мне нужно пройти по оценке','3'],['Какие еще задания у меня есть','7']];
   const tasks = [
     ['compass','План адаптации','Пройти тест на знание регламента информационной безопасности', 'В процессе','до 13 сен (-1 дн.)'],
@@ -66,10 +62,9 @@ function home(entry) {
     <div class="home-heading"><h1>Добрый день, Виктория</h1><span class="home-settings"><img src="assets/entry-settings.svg" alt="">Настроить</span></div>
     <section class="task-widget" aria-labelledby="task-title">
       <div class="widget-top">
-        <div><div class="task-heading"><h2 id="task-title">Собрали важное для вас</h2>${widgetAction ? '' : '<img class="widget-star" src="assets/ai-widget.svg" alt="">'}</div>
+        <div><div class="task-heading"><h2 id="task-title">Собрали важное для вас</h2><img class="widget-star" src="assets/ai-widget.svg" alt=""></div>
           <p class="muted task-description">Сначала показываем то, что требует вашего действия раньше</p>
         </div>
-        ${widgetAction}
       </div>
       <div class="task-filters">${tabs.map(([title,count],index) => `<span class="${index === 0 ? 'selected' : ''}">${title} <b>${count}</b></span>`).join('')}<button class="more-tabs" data-action="more-tabs" aria-expanded="false">Еще</button></div>
       <div class="task-cards">${tasks.map(([glyph,type,title,status,due],index) => `<article class="task-card"><div class="card-meta">${icon(glyph)}${type}${index === 1 ? '<span class="required">Обязательный</span>' : ''}</div><h3>${index === 0 ? `<button type="button" class="task-link" data-action="page:adaptation">${title}</button>` : title}</h3><span class="task-status ${index === 2 ? 'not-started' : ''}">${status}</span><p class="deadline ${index === 2 ? 'today' : ''}">${due}</p></article>`).join('')}</div>
@@ -199,9 +194,9 @@ function reader(page, source) {
   </div>`;
 }
 
-export function shell(page, { panel, query, source, hasChat, entry }) {
+export function shell(page, { panel, query, source, hasChat }) {
   const showReturn = source && hasChat && !panel;
-  let body = page === 'adaptation' ? adaptationPage() : home(entry);
+  let body = page === 'adaptation' ? adaptationPage() : home();
   if (['catalog', 'track', 'library'].includes(page)) body = collection(page, query);
   if (['course', 'program'].includes(page)) body = course(page);
   if (materials[page] && !['course', 'program'].includes(page)) body = reader(page, source);

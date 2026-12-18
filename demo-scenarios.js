@@ -5,9 +5,7 @@ export const demoGroups = [
     id: 'entries',
     label: 'Входы и выходы',
     scenarios: [
-      ['home-icon', 'Главная · без кнопки', 'home'],
-      ['home-search', 'Главная · Найти материал', 'home'],
-      ['home-ask', 'Главная · Спросить AI', 'home']
+      ['home-icon', 'Вход из шапки', 'home']
     ]
   },
   {

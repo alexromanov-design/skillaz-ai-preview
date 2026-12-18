@@ -1,16 +1,21 @@
 import { attachScrollbar } from './chat-scrollbar.js';
 import { setupSources } from './source-popovers.js?v=sources-1';
-import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=menu-2';
+import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=header-1';
 import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=menu-2';
-import { panel, shell } from './views.js?v=sources-1';
+import { panel, shell } from './views.js?v=header-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
 const app = document.querySelector('#app');
 const initialUrl = new URL(location.href);
 const legacyScenario = initialUrl.searchParams.get('scenario');
-if (legacyScenario === 'answer-many') {
-  initialUrl.searchParams.set('scenario', 'answer');
+const redirects = new Map([
+  ['answer-many', 'answer'],
+  ['home-search', 'home-icon'],
+  ['home-ask', 'home-icon']
+]);
+if (redirects.has(legacyScenario)) {
+  initialUrl.searchParams.set('scenario', redirects.get(legacyScenario));
   history.replaceState(history.state, '', initialUrl);
 }
 let params = new URLSearchParams(location.search);
@@ -72,7 +77,7 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
     currentPanel.outerHTML = chatPanel;
   } else {
     app.innerHTML = shell(state.page, {
-      entry: params.get('scenario'), panel: chatPanel, query: state.query, source: state.source, hasChat: Boolean(state.chat)
+      panel: chatPanel, query: state.query, source: state.source, hasChat: Boolean(state.chat)
     });
     renderedPage = state.page;
   }

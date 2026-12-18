@@ -662,17 +662,6 @@ body:has(#device-mobile:checked) #app:has(.panel-open) { overflow: hidden; }
 .home-settings { display: flex; align-items: center; gap: 8px; padding-inline: 12px; color: var(--secondary); font-weight: 500; }
 .mobile-burger, .more-tabs { display: none; }
 .task-widget, .topbar { background: var(--bg-secondary); }
-.widget-top .button {
-  flex: none;
-  padding: 10px 12px;
-  font: 600 14px/20px Inter, sans-serif;
-  letter-spacing: .07px;
-}
-.widget-top .icon { width: 16px; height: 16px; }
-.entry-search { min-width: 163px; background: var(--surface); color: var(--primary); }
-.entry-search:hover { background: var(--bg-secondary-hovered); }
-.entry-ask { min-width: 135px; background: #9054ea14; color: #9054ea; }
-.entry-ask:hover { background: #9054ea24; }
 .task-card .task-status { margin-top: auto; }
 @container preview (max-width: 760px) {
   .layout { background: var(--bg-secondary); }
