@@ -183,13 +183,16 @@ function progress(){
 }
 function requestMore(){
   if(!paging||pending!==null||visibleCount>=pageRows.length||!list.clientHeight)return
-  if(list.scrollHeight-list.scrollTop-list.clientHeight>threshold)return
+  const remaining=list.scrollHeight-list.scrollTop-list.clientHeight
+  if(remaining>threshold)return
+  list.append(loader)
   loader.hidden=false
+  if(remaining<=1)list.scrollTop=list.scrollHeight
   pending=setTimeout(()=>{
     const next=pageRows.slice(visibleCount,visibleCount+pageSize)
     for(const node of next){
       const block=branch(node,Boolean(currentTerm))
-      list.append(block)
+      list.insertBefore(block,loader)
       block.querySelectorAll('span[data-full]').forEach(shorten)
     }
     visibleCount+=next.length
@@ -201,7 +204,6 @@ function requestMore(){
 }
 if(paging){
   get('.paging').hidden=false
-  get('.intro').hidden=true
   list.addEventListener('scroll',requestMore)
   jump.onclick=()=>{
     list.scrollTop=list.scrollHeight

@@ -31,10 +31,6 @@ article{position:sticky;top:24px}
 aside{flex:1;min-width:0;max-width:520px}
 aside small{font-size:13px;line-height:20px}
 h1{font:600 28px/36px Inter;margin:8px 0 20px}
-h2{font:600 18px/24px Inter;margin:24px 0 12px}
-aside p,li{padding:0;line-height:22px;margin:12px 0}
-ol{padding-left:20px}
-b{font-weight:600}
 .scenes,.meter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .scenes a,.open{background:white;color:#0058ca;padding:10px 12px;border-radius:12px;text-decoration:none}
 .scenes a[aria-current]{background:var(--blue);color:white}
@@ -49,11 +45,12 @@ output{font-weight:600;font-variant-numeric:tabular-nums}
   h1{font-size:24px;line-height:32px}
 }
 
-.loading{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:var(--grey)}
+.loading{position:sticky;left:0;display:flex;align-items:center;justify-content:center;height:48px;flex-shrink:0;padding:12px 0;width:calc(100% - 12px)}
 .loading[hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){
   .loading img{animation:rotate 1s linear infinite}
 }
 @keyframes rotate{to{transform:rotate(360deg)}}
 #jump{color:var(--blue)}
-.paging{margin-bottom:20px}
+.scenes,.paging{margin-bottom:16px}
+.docs{display:inline-block;margin-top:16px;color:#0058ca}
