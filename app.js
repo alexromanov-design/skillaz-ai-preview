@@ -1,11 +1,14 @@
+import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=context-1';
+import { setupComposer } from './composer.js?v=context-1';
 import { attachScrollbar } from './chat-scrollbar.js';
 import { setupSources } from './source-popovers.js?v=sources-1';
-import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=header-1';
-import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=menu-2';
-import { panel, shell } from './views.js?v=header-1';
+import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=context-1';
+import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=context-1';
+import { panel, shell } from './views.js?v=context-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
+const pageField = document.querySelector('#demo-page');
 const app = document.querySelector('#app');
 const initialUrl = new URL(location.href);
 const legacyScenario = initialUrl.searchParams.get('scenario');
@@ -25,13 +28,13 @@ const initialPage = params.get('screen');
 const presentedReplies = new WeakSet();
 const state = {
   page: screens.includes(initialPage) ? initialPage : 'home',
-  open: false, source: false, draft: '', query: '', choosing: false, request: null, chat: null, opener: null,
+  open: false, source: false, draft: '', query: '', request: null, chat: null, opener: null,
   failNext: params.get('scenario') === 'retry'
 };
 
 setupSources(app);
 
-let scrollObserver, disposeScrollbar;
+let scrollObserver, disposeScrollbar, disposeComposer;
 function attachScrollButton(conversation) {
   const thread = conversation.querySelector('.conversation');
   if (!thread) return;
@@ -57,6 +60,15 @@ let renderedPage;
 function render({ resetChat = false, focus = false, scroll = false, target, animateReply = false } = {}) {
   scrollObserver?.disconnect();
   disposeScrollbar?.();
+  disposeComposer?.();
+  const sectionName = { track: 'Моё обучение', library: 'База знаний', catalog: 'Каталог', adaptation: 'Адаптация' }[state.page];
+  pageField.querySelector('option:disabled')?.remove();
+  if (sectionName) {
+    const current = new Option(sectionName + ' · без материала', state.page);
+    current.disabled = true;
+    pageField.add(current);
+  }
+  pageField.value = state.page;
   const previousConversation = document.querySelector('#chat-scroll');
   const previousScroll = resetChat ? 0 : previousConversation?.scrollTop ?? state.chat?.scroll ?? 0;
   const previousGroups = focus && !resetChat ? Array.from(app.querySelectorAll('.prompt-group'), group => group.open) : [];
@@ -70,7 +82,7 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
     }
   }
   const chatPanel = state.open ? panel(state.chat, {
-    draft: state.draft, pending: Boolean(state.request), choosing: state.choosing, entering: !previousConversation, reveal
+    draft: state.draft, pending: Boolean(state.request), entering: !previousConversation, reveal
   }) : null;
   const currentPanel = app.querySelector('#assistant-panel');
   if (chatPanel && currentPanel && renderedPage === state.page) {
@@ -91,6 +103,7 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
   }
   const conversation = document.querySelector('#chat-scroll');
   if (conversation) {
+    disposeComposer = setupComposer(conversation, state.draft);
     conversation.scrollTop = scroll ? conversation.scrollHeight : previousScroll;
     const latest = scroll && conversation.querySelector('.turn:last-child');
     if (latest) {
@@ -111,35 +124,32 @@ function updateHistory(push = false) {
 }
 
 function showPage(page, viaSource = false) {
-  if (state.open) {
-    state.chat.scroll = document.querySelector('#chat-scroll').scrollTop;
-    state.open = false;
-    state.choosing = false;
-    updateHistory();
-    if (viaSource) history.replaceState({ ...history.state, open: true }, '');
-  }
+  if (!screens.includes(page)) return;
+  if (state.open) state.chat.scroll = document.querySelector('#chat-scroll').scrollTop;
+  if (state.chat && page !== state.page) enterPage(state.chat, page);
   state.page = page;
   state.query = '';
-  state.source = viaSource || (state.source && Boolean(state.chat));
+  state.source = viaSource;
   updateHistory(true);
   render();
   app.scrollTop = 0;
   window.scrollTo(0, 0);
-  if (viaSource) {
+  if (viaSource && !state.open) {
     document.querySelector('#source-fragment')?.scrollIntoView({ block: 'nearest' });
     document.querySelector('[data-action="return"]')?.focus({ preventScroll: true });
   }
 }
 
-function openEntry(mode, context = null, draft = '', welcomeGroup) {
+function openEntry(mode, context = null, draft = '', welcomeGroup, demoId) {
   state.request = null;
-  state.chat = { mode, context, welcomeGroup, hasAdaptation: params.get('scenario') !== 'without-adaptation', studied: new Set(), messages: [], pending: null, attempt: 0, scroll: 0, topic: 'returns', adaptationRole: params.get('role') || 'employee' };
+  state.chat = { mode, context, welcomeGroup, hasAdaptation: params.get('scenario') !== 'without-adaptation' && getDemoGroup(params.get('scenario')).id !== 'context', studied: new Set(), messages: [], pending: null, attempt: 0, scroll: 0, topic: 'returns', adaptationRole: params.get('role') || 'employee' };
   state.open = true;
   state.source = false;
-  state.choosing = false;
+  if (Object.hasOwn(contextIcons, state.page)) enterPage(state.chat, state.page);
+  if (Object.hasOwn(contextExamples, demoId)) contextExamples[demoId](state.chat);
   state.draft = draft;
   updateHistory();
-  render({ resetChat: true, focus: mode === 'search', target: mode === 'search' ? undefined : '#assistant-panel [data-action="close"]' });
+  render({ resetChat: true, focus: mode === 'search', target: mode === 'search' ? undefined : '#assistant-panel' });
 }
 
 function say(text, other = {}) {
@@ -147,10 +157,11 @@ function say(text, other = {}) {
 }
 
 function user(text) {
-  state.chat.messages.push({ role: 'user', text });
+  state.chat.messages.push(userTurn(state.chat, text));
 }
 
 function showReply() {
+  if (!state.open) return;
   render({ scroll: true, focus: true, animateReply: true });
   const message = state.chat.messages.at(-1);
   document.querySelector('#announce').textContent = message ? [message.title, message.text, ...(message.steps || [])].filter(Boolean).join('. ') : '';
@@ -158,52 +169,65 @@ function showReply() {
 
 function practiceQuestion() {
   const chat = state.chat;
+  if (chat.topic === 'inventory') return 'По ведомости в магазине 12 коробок, при пересчёте вы нашли 10. Что вы запишете в ведомости и кому сообщите о расхождении?';
   if (chat.topic === 'client') return chat.attempt === 1
     ? 'Клиент сказал «Я подумаю» и собирается уйти. Какой вопрос вы зададите, чтобы понять причину?'
     : 'Клиент ответил «Для меня это дорого». Что вы уточните в следующем вопросе?';
   return chat.attempt === 1 ? exercise.question : exercise.next;
 }
 
-function beginPractice() {
+function beginPractice(material = state.chat.context) {
   const chat = state.chat;
   chat.pending = 'exercise';
   if (chat.attempt === 0) {
-    chat.exerciseSource = chat.topic === 'client' ? 'followup' : chat.context === 'article' ? 'article' : 'lesson';
+    chat.exerciseSource = chat.topic === 'client' ? 'followup' : ['inventory', 'article', 'coursefile', 'kbfile', 'pdf'].includes(material) ? material : 'lesson';
   }
   chat.attempt += 1;
   say(practiceQuestion(), { title: chat.attempt === 1 ? 'Тренировка' : 'Тренировка · Попытка ' + chat.attempt });
 }
 
-function answerTutor(kind) {
-  const chat = state.chat;
-  if (['video', 'scorm'].includes(chat.context)) {
-    const current = materials[chat.context];
-    say('Доступно только описание. Откройте материал или выберите текстовый источник, по которому я смогу объяснить тему.', {
-      actions: [[current.open, 'source:' + chat.context], ['Выбрать материал', 'pick-context']]
-    });
+function answerTutor(kind, material) {
+  if (!material) {
+    say('Что хотите разобрать? Укажите тему или пришлите фрагмент материала.');
     return;
   }
-  if (!chat.context || chat.context === 'course') {
-    say('Что хотите разобрать? Напишите тему или выберите материал.', { actions: [['Выбрать материал', 'pick-context']] });
+  state.chat.studied.add(material);
+  if (['negotiation', 'negotiationProgram'].includes(material)) {
+    say(kind === 'example' ? 'Если клиент говорит «Я подумаю», спросите, что ему хотелось бы уточнить перед решением.' : 'Сначала узнайте, что важно клиенту. Затем предложите решение и договоритесь о следующем шаге.');
     return;
   }
-  chat.studied.add(chat.context);
-  if (kind === 'explain') {
-    say('Если чека нет, начните с поиска покупки. Спросите дату и найдите запись в кассе. Если записей несколько, сверьте сумму или товар.', {
-      ids: [chat.context], compact: true
-    });
+  if (material === 'inventory') {
+    say(kind === 'example' ? 'Если в ведомости 12 коробок, а на полке 10, зафиксируйте расхождение в 2 коробки.' : materials.inventory.description);
+    return;
+  }
+  if (kind === 'example') {
+    say('Покупатель помнит, что купил товар в субботу. Вы находите в кассе несколько покупок за этот день и уточняете сумму или товар.');
+  } else if (['course', 'program'].includes(material)) {
+    say('Начните с поиска покупки, затем сверьте сумму и состав чека. Для практики можно разобрать ситуацию, когда покупатель потерял чек.');
   } else {
-    say('Условный пример. Покупатель помнит, что купил товар в субботу. Вы находите в кассе несколько покупок за этот день и уточняете сумму, чтобы выбрать нужную.', {
-      ids: [chat.context], compact: true
-    });
+    const explanation = {
+      article: 'Откройте журнал продаж на кассе и найдите покупку. Отметьте товары, которые клиент хочет вернуть, и проверьте итоговую сумму.',
+      coursefile: 'Сначала уточните дату покупки. Если клиент её не помнит, спросите, в какие дни он мог быть в магазине.',
+      kbfile: 'Уточните дату покупки и проверьте сумму по записи в журнале продаж.'
+    };
+    say(explanation[material] || 'Спросите дату покупки и найдите запись в кассе. Если записей несколько, сверьте сумму или товар.');
   }
 }
 
-function reply(kind, text) {
+function reply(kind, text, material = state.chat.context) {
   const chat = state.chat;
+  if (material === false) {
+    say('Не удалось открыть материал по ссылке. Пришлите другую ссылку или опишите тему упражнения.');
+    return;
+  }
+  if (['practice', 'explain', 'example'].includes(kind) &&
+      ['video', 'scorm', 'webinar', 'audio', 'survey', 'assignment', 'test', 'training'].includes(material)) {
+    say('Мне недоступно содержимое этого материала. Пришлите нужный фрагмент или опишите, что хотите разобрать.');
+    return;
+  }
   switch (kind) {
     case 'results': {
-      const result = searchReply(text, params.get('scenario') === 'materials' ? 'short' : 'all');
+      const result = searchReply(text, ['materials','context-search'].includes(params.get('scenario')) ? 'short' : 'all');
       say(result.text, result);
       break;
     }
@@ -249,18 +273,21 @@ function reply(kind, text) {
       break;
     case 'explain':
     case 'example':
-      answerTutor(kind);
+      answerTutor(kind, material);
       break;
     case 'practice':
       chat.attempt = 0;
-      if (['video', 'scorm'].includes(chat.context)) {
-        answerTutor('explain');
-      } else if (['lesson', 'article'].includes(chat.context) || /возврат|чек|касс/.test(text.toLowerCase())) {
-        chat.topic = 'returns';
-        beginPractice();
-      } else if (/отказ|клиент/.test(text.toLowerCase())) {
+      if (material === 'inventory') {
+        chat.topic = 'inventory';
+        beginPractice(material);
+        break;
+      }
+      if (/отказ|переговор/.test(text.toLowerCase()) || ['negotiation', 'negotiationProgram'].includes(material)) {
         chat.topic = 'client';
-        beginPractice();
+        beginPractice(material);
+      } else if (material || /возврат|чек|касс/.test(text.toLowerCase())) {
+        chat.topic = 'returns';
+        beginPractice(material);
       } else {
         chat.pending = 'topic';
         say('Какую рабочую ситуацию хотите отработать? Например, возврат без чека или разговор после отказа клиента.');
@@ -275,10 +302,10 @@ function reply(kind, text) {
       beginPractice();
       break;
     case 'practiceUnsupported':
-      say('Для этой темы у меня пока нет упражнения. Опишите ситуацию с возвратом или отказом клиента либо выберите материал.', { actions: [['Выбрать материал', 'pick-context']] });
+      say('Для этой темы у меня пока нет упражнения. Опишите ситуацию с возвратом или отказом клиента.');
       break;
     case 'hint':
-      say(chat.topic === 'client' ? 'Попробуйте задать вопрос, на который клиент сможет ответить своими словами.' : chat.attempt === 1 ? exercise.hint : exercise.nextHint, { title: 'Подсказка' });
+      say(chat.topic === 'inventory' ? 'Сравните фактический остаток с учётным.' : chat.topic === 'client' ? 'Попробуйте задать вопрос, на который клиент сможет ответить своими словами.' : chat.attempt === 1 ? exercise.hint : exercise.nextHint, { title: 'Подсказка' });
       say(practiceQuestion());
       break;
     case 'feedback': {
@@ -288,6 +315,10 @@ function reply(kind, text) {
       break;
     }
     case 'adaptation':
+      if (!chat.hasAdaptation) {
+        say('Сейчас у вас нет активного плана адаптации.');
+        break;
+      }
       say(chat.adaptationRole === 'manager'
         ? 'Выберите сотрудника, чтобы обсудить его план адаптации.'
         : 'Какой шаг плана хотите разобрать? Напишите название задачи или что сейчас вызывает вопрос.');
@@ -295,12 +326,12 @@ function reply(kind, text) {
   }
 }
 
-async function requestReply(kind, text) {
+async function requestReply(kind, text, material = state.chat.context) {
   if (state.request) return;
   const chat = state.chat;
-  const request = { kind, text };
+  const request = { kind, text, material };
   state.request = request;
-  const loading = loadingStatus(kind, chat, text);
+  const loading = loadingStatus(kind, { ...chat, context: material }, text);
   showReply();
   const result = new Promise(resolve => setTimeout(resolve, searchLatency));
   await showSearchWhenReady(result, () => {
@@ -318,7 +349,7 @@ async function requestReply(kind, text) {
     say('Поиск временно недоступен. Можно повторить запрос.', { title: 'Не удалось выполнить поиск', actions: [['Повторить запрос', 'retry']] });
   } else {
     chat.retry = null;
-    reply(kind, text);
+    reply(kind, text, request.material);
   }
   showReply();
 }
@@ -345,15 +376,20 @@ function submit(value, forced) {
       return;
     }
   }
-  const kind = forced || intentFor(query, chat.mode, chat.pending);
+  const link = resolveLink(text, location.href);
+  const material = link ?? chat.context;
+  const followUp = /а если чека нет/i.test(text) && chat.messages.some(turn => turn.steps || /возврат/i.test(turn.text));
+  const linkIntent = link === undefined ? null : /упражнен|потренир/i.test(text) ? 'practice' : 'explain';
+  const kind = forced || linkIntent || (followUp ? 'answer' : intentFor(query, chat.mode, chat.pending));
+  if (['adaptation', 'results', 'explain', 'example', 'practice', 'answer'].includes(kind)) chat.pending = null;
   user(text);
   state.draft = '';
   if (kind === 'adaptation') {
-    reply(kind, text);
+    reply(kind, text, material);
     showReply();
     return;
   }
-  requestReply(kind, query);
+  requestReply(kind, query, material);
 }
 
 function setDraft(value) {
@@ -376,7 +412,7 @@ app.addEventListener('click', event => {
     const region = control.closest('.widget-top') ? '.widget-top ' : '';
     state.opener = region + '[data-action="' + control.dataset.action + '"]';
   }
-  if (state.request && ['repeat', 'finish', 'apply-context', 'remove-context', 'pick-context'].includes(action)) return;
+  if (state.request && ['repeat', 'finish'].includes(action)) return;
   switch (action) {
     case 'more-tabs': {
       const expanded = control.parentElement.classList.toggle('expanded');
@@ -421,16 +457,17 @@ app.addEventListener('click', event => {
       render({ target: '#chat-scroll' });
       break;
     case 'entry':
+      if (detail === 'new') { openEntry('general'); break; }
       if (detail === 'general' && state.open) {
         document.querySelector('[data-action="close"]').click();
         break;
       }
-      if (state.chat && (detail === 'general' || (detail === 'search' && state.chat.mode === 'search'))) {
+      if (state.chat && (detail === 'general' || Object.hasOwn(contextIcons, detail) || detail === 'search')) {
         state.open = true;
         updateHistory();
         render({ target: '#chat-scroll' });
-      } else if (['lesson', 'article', 'pdf', 'video', 'scorm', 'course'].includes(detail)) {
-        openEntry('tutor', detail);
+      } else if (Object.hasOwn(contextIcons, detail)) {
+        openEntry('general');
       } else if (detail === 'catalog') {
         openEntry('search', null, state.query);
       } else {
@@ -441,7 +478,6 @@ app.addEventListener('click', event => {
     case 'close':
       state.chat.scroll = document.querySelector('#chat-scroll').scrollTop;
       state.open = false;
-      state.choosing = false;
       updateHistory();
       render();
       const opener = state.opener && document.querySelector(state.opener);
@@ -453,28 +489,24 @@ app.addEventListener('click', event => {
       setDraft(drafts[detail]);
       break;
     }
-    case 'adapt': openEntry('adaptation'); submit(adaptationPrompts[detail], 'adaptation'); break;
+    case 'adapt': submit(adaptationPrompts[detail], 'adaptation'); break;
     case 'clear-query': state.query = ''; render({ target: '#local-search input' }); break;
-    case 'pick-context':
-      state.choosing = !state.choosing;
-      render({ target: state.choosing ? '#context-picker' : '[data-action="pick-context"]' });
-      break;
-    case 'apply-context': {
-      const field = document.querySelector('#context-picker');
-      if (!field.value) { field.focus(); break; }
-      state.chat.context = field.value;
-      state.choosing = false;
-      if (state.chat.messages.length) say('Теперь работаем с материалом «' + materials[field.value].title + '».');
-      showReply();
+    case 'toggle-user': {
+      const text = document.getElementById('user-' + detail);
+      message.expanded = !message.expanded;
+      text.classList.toggle('collapsed', !message.expanded);
+      control.setAttribute('aria-expanded', String(message.expanded));
+      control.firstChild.textContent = message.expanded ? 'Свернуть' : 'Развернуть';
+      if (!message.expanded) control.scrollIntoView({ block: 'nearest' });
       break;
     }
-    case 'remove-context':
-      state.chat.context = null;
-      state.choosing = false;
-      if (state.chat.messages.length) say('Контекст убран. Можете задать вопрос на другую тему.');
-      showReply();
+    case 'remove-context': {
+      removeContext(state.chat);
+      control.closest('.context-chip').remove();
+      document.querySelector('#composer-input').focus({ preventScroll: true });
       break;
-    case 'quick': submit({ explain: 'Объясни проще', example: 'Покажи пример', practice: 'Хочу потренироваться' }[detail], detail); break;
+    }
+    case 'quick': submit({ explain: 'Объясни проще', example: 'Покажи рабочий пример', practice: 'Дай упражнение' }[detail], detail); break;
     case 'goal': submit(detail === 'cause' ? 'Хочу научиться выяснять причину отказа' : 'Хочу лучше отвечать на возражения', 'recommend'); break;
     case 'hint':
       submit('Дайте подсказку', 'hint');
@@ -486,7 +518,7 @@ app.addEventListener('click', event => {
       showReply();
       break;
     case 'retry':
-      if (state.chat.retry && !state.request) requestReply(state.chat.retry.kind, state.chat.retry.text);
+      if (state.chat.retry && !state.request) requestReply(state.chat.retry.kind, state.chat.retry.text, state.chat.retry.material);
       break;
     case 'focus': document.querySelector('#composer-input')?.focus(); break;
   }
@@ -502,7 +534,6 @@ app.addEventListener('input', event => {
   }
   if (event.target.id !== 'composer-input') return;
   state.draft = event.target.value;
-  app.querySelector('.send').disabled = Boolean(state.request) || !state.draft.trim();
 });
 app.addEventListener('keydown', event => {
   if (event.target.id === 'composer-input' && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -536,11 +567,41 @@ window.addEventListener('popstate', event => {
       if (event.state.open && !event.state.source) return;
     }
   }
+  if (state.chat && event.state.page !== state.page) enterPage(state.chat, event.state.page);
   state.page = event.state.page;
   state.source = event.state.source;
   state.open = Boolean(event.state.open && state.chat);
   if (previous !== scenario) updateHistory();
   render({ target: state.open ? '#chat-scroll' : undefined });
+});
+
+// Снимок хранится в текущей вкладке и используется только при её обновлении.
+const snapshotKey = 'skillaz-ai-preview:reload';
+function restoreChat() {
+  try {
+    const saved = sessionStorage.getItem(snapshotKey);
+    sessionStorage.removeItem(snapshotKey);
+    if (!saved || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
+    const snapshot = JSON.parse(saved);
+    if (snapshot.url !== location.href) return;
+    snapshot.chat.studied = new Set(snapshot.chat.studied);
+    return snapshot;
+  } catch (error) {
+    console.warn('Не удалось восстановить диалог', error);
+  }
+}
+const restored = restoreChat();
+window.addEventListener('pagehide', () => {
+  if (!state.chat) return;
+  const scroll = document.querySelector('#chat-scroll')?.scrollTop ?? state.chat.scroll;
+  const chat = { ...state.chat, scroll, studied: [...state.chat.studied],
+    messages: state.chat.messages.filter(message => !message.loading) };
+  const { page, open, source, draft, request } = state;
+  try {
+    sessionStorage.setItem(snapshotKey, JSON.stringify({ url: location.href, chat, page, open, source, draft, request }));
+  } catch (error) {
+    console.warn('Не удалось сохранить диалог', error);
+  }
 });
 
 const hashPage = location.hash.slice(1);
@@ -583,6 +644,7 @@ function syncToolbar(id) {
   const owner = getDemoGroup(id);
   const group = owner.hidden ? getDemoGroup('general') : owner;
   sectionField.value = group.id;
+  document.querySelector('#page-control').hidden = group.id !== 'context';
   const options = group.scenarios.map(([key, label]) => new Option(label, key));
   const selected = options.some(option => option.value === id);
   if (!selected) options.unshift(new Option('Выбрать сценарий', ''));
@@ -600,13 +662,14 @@ function startDemo(id) {
   document.querySelector('#announce').textContent = '';
   const [mode, question, context, welcomeGroup] = demos[id];
   if (mode === 'home') {
-    Object.assign(state, { open: false, source: false, chat: null, request: null, draft: '', choosing: false });
+    Object.assign(state, { open: false, source: false, chat: null, request: null, draft: '' });
     updateHistory();
     render();
     window.scrollTo?.(0, 0);
     return;
   }
-  openEntry(mode, context, '', welcomeGroup);
+  if (context) state.page = context;
+  openEntry(mode, context, contextDraft(id, location.href), welcomeGroup, id);
   if (question) submit(question);
 }
 
@@ -629,5 +692,14 @@ sectionField.addEventListener('change', () => {
   if (group) openDemo(group.scenarios[0][0]);
 });
 scenarioField.addEventListener('change', () => openDemo(scenarioField.value));
+const pages = ['home', ...Object.keys(contextIcons)];
+pageField.replaceChildren(...pages.map(id => new Option(id === 'home' ? 'Главная · без материала'
+  : materials[id].type + ' · ' + materials[id].title, id)));
+pageField.addEventListener('change', () => showPage(pageField.value));
 syncToolbar(scenario);
-if (Object.hasOwn(demos, scenario)) startDemo(scenario);
+if (restored) {
+  Object.assign(state, { chat: restored.chat, draft: restored.draft, open: restored.open, source: restored.source, page: restored.page });
+  updateHistory();
+  render();
+  if (restored.request) requestReply(restored.request.kind, restored.request.text, restored.request.material);
+} else if (Object.hasOwn(demos, scenario)) startDemo(scenario);

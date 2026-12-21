@@ -4,6 +4,12 @@ const returnsPath = ['Возвраты в магазине', 'Оформлени
 const knowledgePath = ['База знаний', 'Продажи и касса'];
 
 export const materials = {
+  inventory: { type: 'Статья базы знаний', title: 'Как провести инвентаризацию в магазине', icon: 'ds-article', path: ['Склад', 'Инструкции'], description: 'Создайте ведомость, пересчитайте товары и сверьте фактические остатки с учётными. Передайте список расхождений руководителю смены.' },
+  longArticle: { type: 'Статья базы знаний', title: 'Возврат товара без кассового чека при оплате банковской картой', icon: 'context-article', path: knowledgePath },
+  training: { type: 'Тренинг', title: 'Оформление возврата', icon: 'context-training', path: returnsPath, description: 'Практическое занятие по работе на кассе.' },
+  test: { type: 'Тест', title: 'Правила возврата', icon: 'context-test', path: returnsPath, description: 'Проверка знаний по оформлению возвратов.' },
+  survey: { type: 'Опрос', title: 'Как прошла тренировка', icon: 'context-survey', path: returnsPath, description: 'Обратная связь о тренировке.' },
+  assignment: { type: 'Задание', title: 'Разберите обращение клиента', icon: 'context-assignment', path: returnsPath, description: 'Разберите пример возврата покупки без чека.' },
   negotiation: { type: 'Онлайн-курс', icon: 'ds-course', title: 'Основы переговоров с клиентами', description: 'Как подготовиться к встрече, узнать потребности клиента и договориться о следующем шаге.', open: 'Открыть курс' },
   negotiationProgram: { type: 'Программа курсов', icon: 'ds-element-book', title: 'Эффективные переговоры и работа с возражениями', description: 'От первого разговора до разбора сомнений клиента и согласования условий.', open: 'Открыть программу' },
   returnsMemo: { type: 'Файл курса', icon: 'ds-element-file', title: 'Памятка по возвратам.pdf', path: returnsPath, open: 'Открыть файл' },
@@ -47,6 +53,7 @@ function isTrainingSearch(text) {
 }
 
 export function searchReply(text, scope = 'all') {
+  if (/инвентаризац/i.test(text)) return { text: searchHeading(1), ids: ['inventory'], materialExample: true };
   if (isTrainingSearch(text)) return trainingReply(text);
   if (isReturnsMaterialExample(text)) return returnsSearchReply(scope);
   const ids = formats.filter(([pattern]) => pattern.test(text)).flatMap(([, ...items]) => items);
@@ -122,7 +129,11 @@ export function intentFor(input, mode, pending) {
   if (/ошибк|сбой/.test(text)) return 'errorDemo';
   if (/другого магазин|старше.*год/.test(text)) return 'limited';
   if (/^(что делать|что дальше|помоги|найди материал|найди инструкцию)[?.! ]*$/.test(text)) return 'vague';
-  if (/без чека/.test(text) && /как|что делать/.test(text) && !/найди/.test(text)) return 'answer';
+  if (/без чека|потерял чек/.test(text) && /как|что делать/.test(text) && !/найди/.test(text)) return 'answer';
+  if (/^(найди|покажи|собери).*?(инвентаризац|возврат|переговор)/.test(text)) return 'results';
+  if (/адаптаци/.test(text)) return 'adaptation';
+  if (/^(объясни|поясни)/.test(text)) return 'explain';
+  if (/^дай упражнение/.test(text)) return 'practice';
   if (pending === 'goal') return 'recommend';
   if (/подсказ/.test(text) && pending === 'exercise') return 'hint';
   if (pending === 'exercise') return 'feedback';
@@ -142,6 +153,7 @@ export function intentFor(input, mode, pending) {
 }
 
 export function feedbackFor(text, attempt, topic = 'returns') {
+  if (topic === 'inventory') return 'Сверьте свой ответ с инструкцией. Фактический остаток — 10 коробок. Расхождение в 2 коробки нужно зафиксировать и передать руководителю смены.';
   if (topic === 'client') {
     return /спрошу|вопрос|уточн|причин/.test(text.toLowerCase())
       ? 'Вы решили уточнить причину. Попробуйте сформулировать один открытый вопрос, чтобы клиент мог рассказать о своих сомнениях.'
@@ -184,7 +196,7 @@ export function answerSources(scenario) {
 export function loadingStatus(kind, chat, text = '') {
   const status = (text, glyph) => ({ role: 'assistant', loading: true, text, glyph });
   const thinking = status('Думаю');
-  const readable = ['lesson', 'article', 'pdf'].includes(chat.context);
+  const readable = ['lesson', 'article', 'pdf', 'coursefile', 'kbfile', 'rules', 'longArticle', 'inventory', 'returnsMemo'].includes(chat.context);
   const learningFilter = kind === 'refinement' && text === 'learning';
   if (learningFilter || (['results', 'empty', 'errorDemo'].includes(kind) && isTrainingSearch(text))) {
     return status('Ищу обучение', 'ds-search');

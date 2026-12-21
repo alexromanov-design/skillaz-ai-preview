@@ -124,10 +124,6 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 12p
 .assistant-header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; min-height: var(--header); border-bottom: 1px solid var(--border); }
 .assistant-header h2 { font-size: 16px; line-height: 22px; }
 .assistant-mark { margin-right: 4px; }
-.context { display: flex; align-items: center; gap: 3px; margin: 12px 16px 0; padding: 8px 8px 8px 12px; background: var(--background); border-radius: var(--radius); }
-.context strong, .context .meta { display: block; font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
-.context-picker { display: grid; gap: 8px; margin: 12px 16px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; }
-.context-picker select { min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .chat-scroll:focus-visible { outline-offset: -3px; }
 .start { display: grid; justify-items: start; gap: 8px; padding: 36px 20px 24px; }
@@ -224,7 +220,7 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 12p
 .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .composer { padding: 12px 16px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
-.input-shell { display: flex; align-items: flex-end; min-height: 50px; padding: 8px; border: 1px solid #dce3eb; border-radius: var(--radius); background: var(--surface); }
+.input-shell { display: flex; flex-direction: column; gap: 8px; min-height: 50px; padding: 8px; border: 1px solid #dce3eb; border-radius: var(--radius); background: var(--surface); }
 .input-shell textarea { display: block; flex: 1; width: 100%; min-width: 0; min-height: 32px; padding: 6px 4px; resize: none; border: 0; background: transparent; font-size: 14px; line-height: 20px; }
 .input-shell textarea:focus { outline: none; }
 .composer-actions { padding-top: 4px; }
@@ -248,7 +244,7 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 12p
   .assistant-panel.is-entering { animation: none; }
   .panel-open .work { visibility: hidden; }
   .start { padding: 28px 16px; }
-  .input-shell textarea, .local-search input, .context-picker select { font-size: 16px; }
+  .input-shell textarea, .local-search input { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner, .assistant-panel.is-entering { animation: none; } }
 .paired-icon { display: inline-flex; position: relative; margin-right: 2px; }
@@ -695,3 +691,49 @@ body:has(#device-mobile:checked) #app:has(.panel-open) { overflow: hidden; }
   .task-cards, .learning-cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .task-card:nth-child(3), .learning-card:nth-child(3) { grid-column: 1 / -1; }
 }
+
+/* Контекст в поле ввода и в отправленном сообщении. */
+.demo-toolbar [hidden], .user-toggle[hidden], .input-scrollbar[hidden] { display: none; }
+#demo-page { width: 238px; }
+#page-control { margin-left: 8px; }
+@media (max-width: 1150px) {
+  .demo-toolbar:has(#page-control:not([hidden])) > label { flex: 1; }
+  .demo-toolbar:has(#page-control:not([hidden])) > label span { display: none; }
+}
+@media (max-width: 640px) {
+  :root:has(#page-control:not([hidden])) { --demo-toolbar: 88px; }
+  .demo-toolbar:has(#page-control:not([hidden])) { flex-wrap: wrap; padding-inline: 8px; }
+  .demo-toolbar:has(#page-control:not([hidden])) > label:not(#page-control) { flex-basis: calc(50% - 3px); margin-left: 0; }
+  #page-control { margin: 0; }
+}
+.assistant-panel:focus { outline: none; }
+.composer { flex: none; }
+.input-row { display: flex; align-items: end; min-height: 32px; min-width: 0; }
+.input-text { position: relative; flex: 1; min-width: 0; align-self: center; }
+.input-text textarea {
+  min-height: 24px; max-height: 124px; padding: 2px 16px 2px 4px;
+  font: 400 14px/20px Inter, sans-serif; scrollbar-width: none; overscroll-behavior: contain;
+}
+.input-text textarea::-webkit-scrollbar { display: none; }
+.input-scrollbar { position: absolute; inset: 0 0 0 auto; width: 12px; opacity: 0; transition: opacity .15s; }
+.input-scrollbar > div { margin-inline: 2px; border-radius: 12px; background: rgb(52 60 67 / 32%); cursor: default; touch-action: none; }
+.input-text:hover .input-scrollbar, .input-scrollbar.scrolling { opacity: 1; }
+.context-chip, .context-reference { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.context-chip {
+  align-self: flex-start; max-width: min(100%, 382px); height: 32px; border: 1px solid #dce3eb;
+  border-radius: 16px; background: var(--surface); padding: 0 8px; font-size: 14px;
+}
+.context-chip:hover { border-color: #ccd5df; }
+.context-chip:has(:focus-visible) { box-shadow: 0 0 0 4px #b9d7ff; }
+.remove-context { display: grid; place-items: center; flex: none; border: 0; padding: 0; background: transparent; position: relative; }
+.remove-context::before { content: ''; position: absolute; inset: -7px; }
+.remove-context:focus-visible { outline: none; }
+.context-chip .icon, .context-reference .icon, .user-toggle .icon { width: 16px; height: 16px; color: var(--secondary); }
+.context-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.conversation { grid-template-columns: minmax(0,1fr); }
+.turn.user { display: flex; flex-direction: column; min-width: 0; background: var(--bg-secondary); border-bottom-right-radius: 4px; }
+.context-reference { max-width: 100%; margin-bottom: 6px; font-size: 12px; line-height: 18px; }
+.context-reference, .context-reference:hover, .context-reference:visited { color: var(--secondary); text-decoration: none; }
+.user-text.collapsed { display: -webkit-box; -webkit-line-clamp: 10; -webkit-box-orient: vertical; overflow: hidden; }
+.user-toggle { display: flex; align-items: center; gap: 4px; margin-top: 6px; padding: 0; background: none; color: var(--secondary); border: none; }
+.user-toggle[aria-expanded=true] .icon { transform: rotate(180deg); }

@@ -1,5 +1,6 @@
+import { contextIcons } from './context.js?v=context-1';
 import { documents, excerpt, sourceUrl } from './source-viewer.js';
-import { adaptationPrompts, materials, prompts } from './model.js';
+import { adaptationPrompts, materials, prompts } from './model.js?v=context-1';
 
 export const icon = (name, extra = '') => `<span class="icon ${extra}" aria-hidden="true" style="--icon:url('assets/${name}.svg')"></span>`;
 export const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -123,14 +124,14 @@ function course(page) {
   const rows = isProgram ? ['course'] : ['lesson', 'video', 'scorm'];
   const outline = ids => ids.map(id => {
     const item = materials[id];
-    return `<div class="learning-row"><span class="tile">${icon(item.icon)}</span><div class="grow"><strong>${item.title}</strong><p class="meta">${item.type}</p></div>${button(item.open, 'page:' + id, { small: true, variant: 'tertiary' })}</div>`;
+    return `<div class="learning-row"><span class="tile">${icon('context-' + contextIcons[id])}</span><div class="grow"><strong>${item.title}</strong><p class="meta">${item.type}</p></div>${button(item.open, 'page:' + id, { small: true, variant: 'tertiary' })}</div>`;
   }).join('');
   return `<div class="page-content detail">
     <div>${button('Назад', isProgram ? 'page:catalog' : 'page:track', { variant: 'tertiary', glyph: 'ds-arrow-left' })}</div>
     <div class="course-detail-grid">
       <section class="course-main">
         <h1>${material.title}</h1>
-        <p class="card-meta">${icon(material.icon)}${isProgram ? 'Программа' : 'Онлайн-курс'} <span class="rating">★</span> 4.5</p>
+        <p class="card-meta">${icon('context-' + contextIcons[page])}${isProgram ? 'Программа' : 'Онлайн-курс'} <span class="rating">★</span> 4.5</p>
         <p class="intro">${material.description}</p>
         <div class="detail-progress"><span class="meta">Пройдено 0 из ${rows.length}</span><progress value="0" max="${rows.length}" aria-label="Прогресс"></progress></div>
         <div class="course-tags"><span>Продажи</span><span>Возвраты</span></div>
@@ -168,7 +169,8 @@ function reader(page, source) {
       <h2>Содержание</h2>${page === 'negotiationProgram' ? button(materials.negotiation.title, 'page:negotiation') : '<ol><li>Подготовка к встрече</li><li>Вопросы клиенту</li><li>Фиксация договорённостей</li></ol>'}
     </section><aside class="course-summary"><img class="course-detail-cover" src="assets/${materialCovers[page]}" alt=""></aside></div></div>`;
   }
-  const coursePage = ['returnsMemo', 'lesson', 'video', 'scorm', 'coursefile', 'webinar', 'audio'].includes(page);
+  const activity = ['training', 'test', 'survey', 'assignment'].includes(page);
+  const coursePage = activity || ['returnsMemo', 'lesson', 'video', 'scorm', 'coursefile', 'webinar', 'audio'].includes(page);
   const pdf = ['returnsMemo', 'pdf', 'coursefile', 'kbfile'].includes(page);
   return `<div class="page-content detail">
     <div>${button(coursePage ? 'Назад к курсу' : 'Назад к базе знаний', coursePage ? 'page:course' : 'page:library', { variant: 'tertiary', glyph: 'ds-arrow-left' })}</div>
@@ -180,7 +182,7 @@ function reader(page, source) {
       <h1>${material.title}</h1>
       <p class="meta reading-meta">${material.type}${coursePage ? (page === 'lesson' ? ' · 5 мин' : page === 'video' ? ' · 8 мин' : '') : ''}</p>
       ${pdf && !source ? `<div class="pdf-intro"><p class="meta">Страница 1</p><h2>${escape(material.title)}</h2><p>Порядок оформления возвратов и поиска операций на кассе.</p></div>` : ''}
-      ${page === 'rules' ? `<section id="source-fragment">
+      ${activity || page === 'inventory' ? `<p>${escape(material.description)}</p>` : page === 'rules' ? `<section id="source-fragment">
           <h2>Проверка покупки</h2><p>Найдите покупку в журнале продаж и сверьте название товара и сумму.</p>
           <h2>Оформление на кассе</h2><p>В исходной операции выберите товары для возврата. Перед подтверждением проверьте количество и итоговую сумму.</p>
         </section>` : ['video', 'scorm', 'webinar', 'audio'].includes(page) ? `<div class="video-placeholder">${icon('ds-play')}<span>${material.title}</span></div><p>${material.description}</p>` : `
@@ -224,7 +226,7 @@ export function shell(page, { panel, query, source, hasChat }) {
 const materialCovers = { negotiation: 'negotiation.png', negotiationProgram: 'negotiation-program.png', course: 'result-course-cover.png', program: 'result-program-cover.png' };
 const materialGlyphs = {
   returnsMemo: 'result-file', coursefile: 'result-file', kbfile: 'result-file', pdf: 'result-file',
-  rules: 'result-text-lines', article: 'result-text-lines', lesson: 'result-text-lines', followup: 'result-text-lines',
+  inventory: 'result-text-lines', rules: 'result-text-lines', article: 'result-text-lines', lesson: 'result-text-lines', followup: 'result-text-lines',
   video: 'result-video', scorm: 'result-scorm', webinar: 'result-webinar', audio: 'result-audio'
 };
 const materialNotes = {
@@ -244,7 +246,7 @@ function resultCard(id, compact, sourceLabel, materialExample, revealIndex = nul
   }[id] || item.type;
   const isCourseElement = ['returnsMemo', 'coursefile', 'lesson', 'video', 'audio', 'scorm', 'webinar'].includes(id);
   const label = isCourseElement ? type + (id === 'lesson' ? '' : ' курса') + ' «' + materials.course.title + '»' : type;
-  const path = id === 'pdf' && !compact ? item.path.slice(1, -1) : ['rules', 'article', 'kbfile'].includes(id) || compact ? item.path : undefined;
+  const path = id === 'pdf' && !compact ? item.path.slice(1, -1) : ['rules', 'article', 'kbfile', 'inventory'].includes(id) || compact ? item.path : undefined;
   const caption = note ?? (materialExample ? '' : compact
     ? id === 'lesson' ? 'Фрагмент «Поиск операции»' : ''
     : item.fragment || item.description);
@@ -309,8 +311,30 @@ function sourceFooter(message, index) {
     <div id="sources-${index}" class="source-popover step-list all-sources" popover="auto">${ids.map(id => sourceLink(id, ids)).join('')}</div>`;
 }
 
+function contextLabel(id, unavailable = false) {
+  const title = unavailable ? 'Материал недоступен' : materials[id].title;
+  return icon('context-' + contextIcons[id]) + `<span class="context-title">${escape(title)}</span>`;
+}
+
+function contextChip(id) {
+  if (!id) return '';
+  return `<div class="context-chip">${contextLabel(id)}<button type="button" class="remove-context" aria-label="Убрать контекст" data-action="remove-context">${icon('context-close')}</button></div>`;
+}
+
+function reference({ context, showContext, unavailable }) {
+  if (!showContext || !context) return '';
+  const label = contextLabel(context, unavailable);
+  return unavailable ? `<span class="context-reference">${label}</span>`
+    : `<a class="context-reference" href="?screen=${context}" target="_blank" rel="noopener">${label}</a>`;
+}
+
+function userMessage(message, index) {
+  const expanded = Boolean(message.expanded);
+  return `<div class="turn user">${reference(message)}<div class="user-text${expanded ? '' : ' collapsed'}" id="user-${index}">${escape(message.text)}</div><button hidden class="user-toggle" type="button" data-action="toggle-user:${index}" aria-controls="user-${index}" aria-expanded="${expanded}">${expanded ? 'Свернуть' : 'Развернуть'}${icon('result-disclosure')}</button></div>`;
+}
+
 function turn(message, animate, index) {
-  if (message.role === 'user') return `<div class="turn user">${escape(message.text)}</div>`;
+  if (message.role === 'user') return userMessage(message, index);
   const wordCount = [message.title, message.text, ...(message.steps || [])]
     .filter(Boolean).join(' ').match(/\S+/g)?.length || 0;
   const wordInterval = Math.min(62, Math.floor(2000 / Math.max(1, wordCount)));
@@ -366,6 +390,7 @@ function start(chat) {
     ['ds-search', 'Найти материалы', expanded === 'search', [['Найди материал по описанию','draft:description'], ['Найди инструкцию','draft:instruction'], ['Найди обучение','draft:learning'], ['Собери материалы по теме','draft:collection']]],
     ['menu-learning', 'Помочь с обучением и развитием', expanded === 'tutor', [['Объясни проще','quick:explain'], ['Покажи рабочий пример','quick:example'], ['Дай упражнение','quick:practice'], ['Посоветуй обучение','draft:learning'], ['Помоги составить план действий','draft:plan']]]
   ].filter(Boolean);
+  if (chat.pageMaterial) groups.unshift(groups.pop());
   return `<section class="start welcome">
     <div class="hero-icon"><img src="assets/ai-trigger.svg" alt=""></div>
     <h2>Чем помочь?</h2><p class="muted">Напишите свой вопрос или выберите действие ниже</p>
@@ -374,27 +399,20 @@ function start(chat) {
 }
 
 export function panel(chat, options) {
-  const { draft, pending, choosing, entering, reveal } = options;
-  const context = materials[chat.context];
-  const path = chat.context === 'course' ? context.title : context && ['lesson', 'video', 'scorm'].includes(chat.context) ? `${materials.course.title} → ${context.title}` : context?.title;
-  return `<aside class="assistant-panel${entering ? ' is-entering' : ''}" id="assistant-panel" aria-labelledby="assistant-title">
+  const { draft, pending, entering, reveal } = options;
+  return `<aside class="assistant-panel${entering ? ' is-entering' : ''}" id="assistant-panel" tabindex="-1" aria-labelledby="assistant-title">
     <header class="assistant-header">
 
       <div class="grow"><h2 id="assistant-title">Skillaz AI</h2></div>
       ${button('Новый диалог', 'entry:new', { glyph: 'chat-new', small: true, iconOnly: true, variant: 'tertiary', tooltip: true })}
       ${button('Закрыть панель', 'close', { glyph: 'chat-close', small: true, iconOnly: true, variant: 'tertiary' })}
     </header>
-    ${context ? `<div class="context"><span class="grow"><span class="meta">Контекст</span><strong>${path}</strong></span>
-      ${button('Сменить', 'pick-context', { variant: 'tertiary', small: true })}
-      ${button('Убрать контекст', 'remove-context', { glyph: 'ds-close-mini', variant: 'tertiary', small: true, iconOnly: true })}
-    </div>` : ''}
-    ${choosing ? `<div class="context-picker"><label for="context-picker">Материал для разговора</label><select id="context-picker"><option value="">Выберите материал</option>${['course', 'lesson', 'article', 'video', 'scorm'].map(id => `<option value="${id}" ${id === chat.context ? 'selected' : ''}>${materials[id].type} · ${materials[id].title}</option>`).join('')}</select><div class="turn-actions">${button('Применить', 'apply-context', { small: true, variant: 'primary' })}${button('Отмена', 'pick-context', { small: true })}</div></div>` : ''}
     <div class="chat-scroll" id="chat-scroll" tabindex="0" aria-label="Диалог" role="region">
       ${chat.messages.length ? `<div class="conversation">${chat.messages.map((message, index) => turn(message, reveal?.has(message), index)).join('')}</div>` : start(chat)}
     </div>
-    <footer class="composer"><form id="chat-form">
+    <footer class="composer"><form id="chat-form" ${pending ? 'aria-busy="true"' : ''}>
       <label class="sr-only" for="composer-input">${chat.pending === 'exercise' ? 'Ваш ответ' : 'Сообщение'}</label>
-      <div class="input-shell"><textarea id="composer-input" rows="1" placeholder="${chat.pending === 'exercise' ? 'Напишите ваш ответ' : 'Написать сообщение'}">${escape(draft)}</textarea><button type="submit" class="button square send" aria-label="Отправить" title="Отправить" ${pending || !draft.trim() ? 'disabled' : ''}>${icon('composer-send')}</button></div>
+      <div class="input-shell">${contextChip(chat.context)}<div class="input-row"><div class="input-text"><textarea id="composer-input" rows="1" placeholder="${chat.pending === 'exercise' ? 'Напишите ваш ответ' : 'Написать сообщение'}">${escape(draft)}</textarea><div aria-hidden="true" class="input-scrollbar" hidden><div></div></div></div><button type="submit" class="button square send" aria-label="Отправить" title="Отправить" ${pending || !draft.trim() ? 'disabled' : ''}>${icon('composer-send')}</button></div></div>
       ${chat.pending === 'exercise' && !pending ? `<div class="composer-actions">${button('Дайте подсказку', 'hint', { small: true, variant: 'tertiary' })}${button('Завершить тренировку', 'finish', { small: true, variant: 'tertiary' })}</div>` : ''}
     </form></footer>
   </aside>`;
