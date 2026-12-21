@@ -1,10 +1,10 @@
-import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=context-1';
-import { setupComposer } from './composer.js?v=context-1';
+import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=context-2';
+import { setupComposer } from './composer.js?v=context-2';
 import { attachScrollbar } from './chat-scrollbar.js';
-import { setupSources } from './source-popovers.js?v=sources-1';
-import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=context-1';
-import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=context-1';
-import { panel, shell } from './views.js?v=context-1';
+import { setupSources } from './source-popovers.js?v=context-2';
+import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=context-2';
+import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=context-2';
+import { panel, shell } from './views.js?v=context-2';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -13,12 +13,20 @@ const app = document.querySelector('#app');
 const initialUrl = new URL(location.href);
 const legacyScenario = initialUrl.searchParams.get('scenario');
 const redirects = new Map([
+  ['context', 'context-article'],
+  ['context-remove', 'context-switch'],
+  ['context-scroll', 'context-switch'],
+  ['context-long', 'context-history'],
+  ['context-sources', 'answer'],
   ['answer-many', 'answer'],
   ['home-search', 'home-icon'],
   ['home-ask', 'home-icon']
 ]);
 if (redirects.has(legacyScenario)) {
   initialUrl.searchParams.set('scenario', redirects.get(legacyScenario));
+  if (legacyScenario === 'context-scroll') initialUrl.searchParams.set('draft', 'long');
+  if (legacyScenario === 'context-long') initialUrl.searchParams.set('message', 'long');
+  if (legacyScenario === 'context-sources') initialUrl.searchParams.set('screen', 'course');
   history.replaceState(history.state, '', initialUrl);
 }
 let params = new URLSearchParams(location.search);
@@ -123,21 +131,17 @@ function updateHistory(push = false) {
   history[push ? 'pushState' : 'replaceState']({ page: state.page, source: state.source, open: state.open }, '', url);
 }
 
-function showPage(page, viaSource = false) {
+function showPage(page) {
   if (!screens.includes(page)) return;
   if (state.open) state.chat.scroll = document.querySelector('#chat-scroll').scrollTop;
   if (state.chat && page !== state.page) enterPage(state.chat, page);
   state.page = page;
   state.query = '';
-  state.source = viaSource;
+  state.source = false;
   updateHistory(true);
   render();
   app.scrollTop = 0;
   window.scrollTo(0, 0);
-  if (viaSource && !state.open) {
-    document.querySelector('#source-fragment')?.scrollIntoView({ block: 'nearest' });
-    document.querySelector('[data-action="return"]')?.focus({ preventScroll: true });
-  }
 }
 
 function openEntry(mode, context = null, draft = '', welcomeGroup, demoId) {
@@ -146,7 +150,7 @@ function openEntry(mode, context = null, draft = '', welcomeGroup, demoId) {
   state.open = true;
   state.source = false;
   if (Object.hasOwn(contextIcons, state.page)) enterPage(state.chat, state.page);
-  if (Object.hasOwn(contextExamples, demoId)) contextExamples[demoId](state.chat);
+  if (Object.hasOwn(contextExamples, demoId)) contextExamples[demoId](state.chat, params.get('message') === 'long');
   state.draft = draft;
   updateHistory();
   render({ resetChat: true, focus: mode === 'search', target: mode === 'search' ? undefined : '#assistant-panel' });
@@ -402,10 +406,7 @@ function setDraft(value) {
 app.addEventListener('click', event => {
   const control = event.target.closest('[data-action]');
   if (!control) return;
-  if (control.matches('a[data-action^="source:"]')) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-  }
+  if (control.hasAttribute('data-material-preview')) return;
   const [action, detail, option] = control.dataset.action.split(':');
   const message = state.chat?.messages[Number(detail)];
   if (!state.open && (action === 'entry' || action === 'return')) {
@@ -450,7 +451,6 @@ app.addEventListener('click', event => {
       render({ target: '[data-action="' + action + ':' + detail + '"]' });
       break;
     case 'page': showPage(detail); break;
-    case 'source': showPage(materials[detail].destination || detail, true); break;
     case 'return':
       state.open = true;
       updateHistory();
@@ -508,9 +508,6 @@ app.addEventListener('click', event => {
     }
     case 'quick': submit({ explain: 'Объясни проще', example: 'Покажи рабочий пример', practice: 'Дай упражнение' }[detail], detail); break;
     case 'goal': submit(detail === 'cause' ? 'Хочу научиться выяснять причину отказа' : 'Хочу лучше отвечать на возражения', 'recommend'); break;
-    case 'hint':
-      submit('Дайте подсказку', 'hint');
-      break;
     case 'repeat': requestReply('repeat', ''); break;
     case 'finish':
       state.chat.pending = null;
@@ -669,6 +666,8 @@ function startDemo(id) {
     return;
   }
   if (context) state.page = context;
+  if (id === 'context-history' && params.get('message') === 'long') state.page = 'longArticle';
+  if (id === 'context-article' && Object.hasOwn(contextIcons, params.get('screen'))) state.page = params.get('screen');
   openEntry(mode, context, contextDraft(id, location.href), welcomeGroup, id);
   if (question) submit(question);
 }
@@ -677,7 +676,7 @@ function openDemo(id) {
   if (!Object.hasOwn(demos, id)) return;
   const url = new URL(location.href);
   url.hash = '';
-  url.searchParams.delete('screen');
+  for (const key of ['screen', 'draft', 'message']) url.searchParams.delete(key);
   url.searchParams.set('scenario', id);
   params = url.searchParams;
   state.page = 'home';

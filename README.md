@@ -5,8 +5,8 @@ Skillaz AI · интерактивный прототип LMS
 
 ## Контекст
 
-Откройте [старт из курса](https://alexromanov-design.github.io/skillaz-ai-preview/?scenario=context). В разделе «Контекст» список «Страница» меняет материал с сохранением диалога и черновика. Выбор другого сценария запускает новый пример.
+Откройте [старт из статьи](https://alexromanov-design.github.io/skillaz-ai-preview/?scenario=context-article). В разделе «Контекст» список «Страница» меняет материал с сохранением диалога и черновика. Выбор другого сценария запускает новый пример.
 
-В [истории](https://alexromanov-design.github.io/skillaz-ai-preview/?scenario=context-history) нажмите название над вопросом, чтобы открыть материал в новой вкладке. В [выдаче](https://alexromanov-design.github.io/skillaz-ai-preview/?scenario=context-search) откройте памятку и отправьте «Объясни первый пункт».
+В [истории](https://alexromanov-design.github.io/skillaz-ai-preview/?scenario=context-history) нажмите название над вопросом, чтобы открыть материал в новой вкладке. В [выдаче](https://alexromanov-design.github.io/skillaz-ai-preview/?scenario=context-search) откройте памятку. Карточка и чип открывают просмотр поверх чата. Закройте его и выберите памятку в списке «Страница», чтобы задать вопрос по ней. Крестик на чипе убирает контекст.
 
 Ответы и проверка доступа имитируются на демоданных. Ссылки распознаются только в пределах каталога прототипа. При обновлении страницы диалог восстанавливается из хранилища вкладки.

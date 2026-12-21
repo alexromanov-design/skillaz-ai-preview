@@ -1,6 +1,6 @@
-import { contextIcons } from './context.js?v=context-1';
-import { documents, excerpt, sourceUrl } from './source-viewer.js';
-import { adaptationPrompts, materials, prompts } from './model.js?v=context-1';
+import { contextIcons } from './context.js?v=context-2';
+import { documents, excerpt, sourceUrl } from './source-viewer.js?v=context-2';
+import { adaptationPrompts, materials, prompts } from './model.js?v=context-2';
 
 export const icon = (name, extra = '') => `<span class="icon ${extra}" aria-hidden="true" style="--icon:url('assets/${name}.svg')"></span>`;
 export const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -188,7 +188,7 @@ function reader(page, source) {
         </section>` : ['video', 'scorm', 'webinar', 'audio'].includes(page) ? `<div class="video-placeholder">${icon('ds-play')}<span>${material.title}</span></div><p>${material.description}</p>` : `
         <p>${page === 'lesson' ? 'Покупатель может обратиться за возвратом без бумажного чека. Начните с проверки, можно ли найти запись о покупке.' : 'Для проверки возврата найдите запись о покупке в кассе.'}</p>
         <section class="source-fragment ${source ? 'highlight' : ''}" id="source-fragment">
-          ${pdf ? `<p class="meta">Страница ${page === 'kbfile' ? '2' : '4'}</p>` : ''}<h2>Поиск операции</h2>${documents[page] ? `<p>${escape(excerpt(page))}</p>` : ''}
+          ${pdf ? `<p class="meta">Страница ${page === 'kbfile' ? '2' : '4'}</p>` : ''}<h2>Поиск операции</h2>${documents[page]?.quote ? `<p>${escape(excerpt(page))}</p>` : ''}
           <ol><li>Уточните дату покупки.</li><li>Найдите операцию в кассе. Если есть несколько совпадений, сверьте сумму или товар.</li><li>Если покупку найти не удалось, обратитесь к старшему кассиру.</li></ol>
         </section>`}
       ${page === 'lesson' ? `<div class="reading-footer">${button('Следующий элемент', 'page:video', { variant: 'primary' })}</div>` : ''}
@@ -252,7 +252,7 @@ function resultCard(id, compact, sourceLabel, materialExample, revealIndex = nul
     : item.fragment || item.description);
   const glyph = materialGlyphs[id];
   return `<article class="result"${revealIndex === null ? '' : ` style="--card-order:${revealIndex}"`}>
-    <a class="material-card ${id === 'article' ? 'material-card-article' : ''}" href="?screen=${item.destination || id}" data-action="source:${id}">
+    <a class="material-card ${id === 'article' ? 'material-card-article' : ''}" href="?screen=${item.destination || id}" data-action="source:${id}" data-material-preview="${id}">
       <span class="material-visual ${cover ? 'has-cover' : ''}">
         ${cover ? `<img src="assets/${cover}" alt="">`
           : glyph ? `<span class="asset-mask result-glyph" style="--glyph:url(assets/${glyph}.svg)" aria-hidden="true"></span>` : icon(item.icon)}
@@ -318,7 +318,7 @@ function contextLabel(id, unavailable = false) {
 
 function contextChip(id) {
   if (!id) return '';
-  return `<div class="context-chip">${contextLabel(id)}<button type="button" class="remove-context" aria-label="Убрать контекст" data-action="remove-context">${icon('context-close')}</button></div>`;
+  return `<div class="context-chip"><button type="button" class="open-context" aria-label="Открыть материал «${escape(materials[id].title)}»" data-material-preview="${id}">${contextLabel(id)}</button><button type="button" class="remove-context" aria-label="Убрать контекст" data-action="remove-context">${icon('context-close')}</button></div>`;
 }
 
 function reference({ context, showContext, unavailable }) {
@@ -413,7 +413,6 @@ export function panel(chat, options) {
     <footer class="composer"><form id="chat-form" ${pending ? 'aria-busy="true"' : ''}>
       <label class="sr-only" for="composer-input">${chat.pending === 'exercise' ? 'Ваш ответ' : 'Сообщение'}</label>
       <div class="input-shell">${contextChip(chat.context)}<div class="input-row"><div class="input-text"><textarea id="composer-input" rows="1" placeholder="${chat.pending === 'exercise' ? 'Напишите ваш ответ' : 'Написать сообщение'}">${escape(draft)}</textarea><div aria-hidden="true" class="input-scrollbar" hidden><div></div></div></div><button type="submit" class="button square send" aria-label="Отправить" title="Отправить" ${pending || !draft.trim() ? 'disabled' : ''}>${icon('composer-send')}</button></div></div>
-      ${chat.pending === 'exercise' && !pending ? `<div class="composer-actions">${button('Дайте подсказку', 'hint', { small: true, variant: 'tertiary' })}${button('Завершить тренировку', 'finish', { small: true, variant: 'tertiary' })}</div>` : ''}
     </form></footer>
   </aside>`;
 }

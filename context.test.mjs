@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { panel } from './views.js';
 import { materials, intentFor, searchReply } from './model.js';
-import { adjacentDemo, getDemoGroup } from './demo-scenarios.js';
+import { adjacentDemo, getDemoGroup, demos } from './demo-scenarios.js';
 import { contextIcons, enterPage, removeContext, userTurn, resolveLink, contextExamples } from './context.js';
 
 const session = () => ({ messages: [], context: null, hasAdaptation: false });
@@ -56,8 +56,12 @@ test('Локальные ссылки на материалы проверяют
   assert.equal(resolveLink('Дай упражнение', base), undefined);
 });
 test('Все типы имеют локальные иконки, сценарии доступны из панели', () => {
-  assert.equal(getDemoGroup('context').label, 'Контекст');
-  assert.equal(adjacentDemo('context', 1), 'context-article');
+  assert.equal(getDemoGroup('context-article').label, 'Контекст');
+  assert.equal(adjacentDemo('context-article', 1), 'context-none');
+  assert.equal(getDemoGroup('context-history').scenarios.length, 10);
+  for (const id of ['context','context-long','context-sources','context-scroll','context-remove']) {
+    assert.equal(demos[id], undefined);
+  }
   for (const [id, glyph] of Object.entries(contextIcons)) {
     assert.ok(materials[id]);
     assert.ok(statSync(new URL('./assets/context-' + glyph + '.svg', import.meta.url)).size);
@@ -72,4 +76,18 @@ test('Запросы на другую тему прерывают упражн�
   assert.equal(route('Объясни первый пункт'), 'explain');
   assert.equal(route('Дай подсказку'), 'hint');
   assert.equal(route('Сначала я найду покупку на кассе'), 'feedback');
+});
+test('Чип открывает материал, удаление доступно отдельной кнопкой', () => {
+  const chat = session();
+  enterPage(chat, 'article');
+  const output = html(chat);
+  assert.match(output, /class="open-context"[^>]+data-material-preview/);
+  assert.match(output, /<\/button><button type="button" class="remove-context"/);
+  assert.doesNotMatch(html({ ...chat, pending: 'exercise' }), /composer-actions/);
+});
+test('Карточки открываются через просмотр материала, без привязки к источнику', () => {
+  const chat = session();
+  contextExamples['context-search'](chat);
+  assert.equal(html(chat).match(/data-material-preview/g)?.length, 3);
+  assert.doesNotMatch(html(chat), /#fragment/);
 });

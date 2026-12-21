@@ -175,7 +175,7 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 12p
 .source-row strong { font-weight: 600; }
 .source-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--secondary); font: 500 12px/18px Inter,sans-serif; }
 .source-quote { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.turn-actions, .composer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.turn-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .results { display: grid; gap: 8px; width: 100%; margin-top: 4px; }
 @media (prefers-reduced-motion: no-preference) {
   .reply-word { animation: reply-word-in var(--word-duration) ease-out var(--reply-delay) both; }
@@ -223,8 +223,6 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 12p
 .input-shell { display: flex; flex-direction: column; gap: 8px; min-height: 50px; padding: 8px; border: 1px solid #dce3eb; border-radius: var(--radius); background: var(--surface); }
 .input-shell textarea { display: block; flex: 1; width: 100%; min-width: 0; min-height: 32px; padding: 6px 4px; resize: none; border: 0; background: transparent; font-size: 14px; line-height: 20px; }
 .input-shell textarea:focus { outline: none; }
-.composer-actions { padding-top: 4px; }
-.composer-actions .button { color: var(--secondary); }
 @container preview (max-width: 760px) {
   .layout { display: block; }
   .sidebar, .top-label { display: none; }
@@ -695,6 +693,9 @@ body:has(#device-mobile:checked) #app:has(.panel-open) { overflow: hidden; }
 /* Контекст в поле ввода и в отправленном сообщении. */
 .demo-toolbar [hidden], .user-toggle[hidden], .input-scrollbar[hidden] { display: none; }
 #demo-page { width: 238px; }
+@media (min-width: 1151px) {
+  .demo-toolbar:has(#page-control:not([hidden])) #demo-scenario { width: 340px; }
+}
 #page-control { margin-left: 8px; }
 @media (max-width: 1150px) {
   .demo-toolbar:has(#page-control:not([hidden])) > label { flex: 1; }
@@ -724,10 +725,18 @@ body:has(#device-mobile:checked) #app:has(.panel-open) { overflow: hidden; }
   border-radius: 16px; background: var(--surface); padding: 0 8px; font-size: 14px;
 }
 .context-chip:hover { border-color: #ccd5df; }
-.context-chip:has(:focus-visible) { box-shadow: 0 0 0 4px #b9d7ff; }
+.context-chip { position: relative; user-select: none; -webkit-user-select: none; }
+.open-context {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 0; border: 0; background: transparent; color: inherit; font: inherit;
+}
+.open-context::after { content: ''; position: absolute; inset: -1px; border-radius: 16px; }
+.open-context:focus-visible { outline: none; }
+.context-chip:has(.open-context:focus-visible) { box-shadow: 0 0 0 4px #b9d7ff; }
 .remove-context { display: grid; place-items: center; flex: none; border: 0; padding: 0; background: transparent; position: relative; }
-.remove-context::before { content: ''; position: absolute; inset: -7px; }
-.remove-context:focus-visible { outline: none; }
+.remove-context::before { content: ''; position: absolute; inset: -6px -6px -6px -3px; }
+.remove-context:focus-visible { border-radius: 4px; }
+.context-chip .remove-context:is(:hover, :focus-visible) .icon { color: var(--primary); }
 .context-chip .icon, .context-reference .icon, .user-toggle .icon { width: 16px; height: 16px; color: var(--secondary); }
 .context-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .conversation { grid-template-columns: minmax(0,1fr); }

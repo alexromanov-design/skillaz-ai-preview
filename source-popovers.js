@@ -1,4 +1,4 @@
-import { openSource } from './source-viewer.js';
+import { openSource } from './source-viewer.js?v=context-2';
 
 const gutter = 12;
 const gap = 4;
@@ -70,8 +70,8 @@ export function setupSources(app) {
     app.querySelector('.step-list:popover-open')?.hidePopover();
   }
   app.addEventListener('click', event => {
-    const link = event.target.closest('a[data-material-preview]');
-    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('[data-material-preview]');
+    if (!link || event.button || (link.href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey))) return;
     event.preventDefault();
     const trigger = link.closest('.source-popover')?.previousElementSibling || link;
     closeFloating();

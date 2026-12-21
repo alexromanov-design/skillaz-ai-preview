@@ -1,4 +1,4 @@
-import { materials, returnsSearchReply, exercise } from './model.js?v=context-1';
+import { materials, returnsSearchReply, exercise } from './model.js?v=context-2';
 
 export const contextIcons = {
   course: 'course', program: 'program', article: 'article', coursefile: 'file',
@@ -54,7 +54,11 @@ function exchange(chat, text, response) {
 }
 
 export const contextExamples = {
-  'context-history'(chat) {
+  'context-history'(chat, expandedExample) {
+    if (expandedExample) {
+      exchange(chat, longMessage, { text: 'Уточните примерную дату и сумму покупки. Проверьте операции за этот период. Если покупку найти не удалось, обратитесь к старшему кассиру.' });
+      return;
+    }
     enterPage(chat, 'course');
     exchange(chat, 'Дай упражнение', { text: exercise.question });
     exchange(chat, 'Дай подсказку', { text: exercise.hint });
@@ -69,17 +73,12 @@ export const contextExamples = {
     exchange(chat, 'Дай упражнение', { text: 'Этот материал больше недоступен. Пришлите ссылку на другой материал или опишите тему.' });
     chat.messages[0].unavailable = true;
     chat.context = null;
-  },
-  'context-long'(chat) {
-    exchange(chat, longMessage, { text: 'Уточните примерную дату и сумму покупки. Проверьте операции за этот период. Если покупку найти не удалось, обратитесь к старшему кассиру.' });
   }
 };
 
 export function contextDraft(id, base) {
   switch (id) {
-    case 'context-switch': return 'Объясни, как найти покупку без чека';
-    case 'context-remove': return 'Что делать, если покупатель потерял чек?';
-    case 'context-scroll': return longDraft;
+    case 'context-switch': return new URL(base).searchParams.get('draft') === 'long' ? longDraft : 'Объясни, как найти покупку без чека';
     case 'context-link': return 'Дай упражнение по этому курсу ' + new URL('?screen=negotiation', base).href;
     case 'context-broken': return 'Объясни этот материал ' + new URL('?screen=missing', base).href;
     default: return '';

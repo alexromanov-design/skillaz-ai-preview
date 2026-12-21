@@ -1,4 +1,4 @@
-import { materials } from './model.js';
+import { materials } from './model.js?v=context-2';
 
 const date = ['Поиск покупки', 'Уточните дату покупки у клиента.', 'Если точная дата неизвестна, спросите, в какие дни покупатель мог быть в магазине.'];
 const search = ['Журнал продаж', 'Откройте журнал продаж и найдите операции за указанную покупателем дату.', 'В фильтрах укажите магазин и сумму покупки.'];
@@ -8,6 +8,10 @@ const register = ['Работа на кассе', 'Для оформления �
 const total = ['Сумма возврата', 'Отметьте возвращаемые товары и проверьте количество.', 'Сверьте итоговую сумму с ценой в чеке с учётом скидок.'];
 
 export const documents = {
+  inventory: { pages: [[['Порядок действий', materials.inventory.description]]] },
+  longArticle: { pages: [[date, search, compare, verify]] },
+  rules: { pages: [[register, search, verify, total]] },
+  returnsMemo: { size: '18 КБ', pages: [[date], [search], [compare], [verify], [register], [total]], page: 1, download: 'coursefile' },
   lesson: { pages: [[date, search, compare, verify]], quote: search[1] },
   article: { pages: [[register, compare, verify, total]], quote: register[1] },
   kbfile: { size: '16 КБ', pages: [[register], [date], [search], [verify]], page: 2, quote: date[1] },
@@ -24,10 +28,14 @@ export function sourceUrl(id, step) {
 }
 
 export function sourceBody(id, step) {
+  const item = materials[id];
+  if (!Object.hasOwn(documents, id)) {
+    return `<article><small>${item.type}</small><h2>${item.title}</h2><p>${item.description}</p></article>`;
+  }
   const { pages, page } = documents[id];
-  const text = line => line === excerpt(id, step) ? '<mark>' + line + '</mark>' : line;
+  const text = line => step !== null && line === excerpt(id, step) ? '<mark>' + line + '</mark>' : line;
   return pages.map((sections, i) => `<article>
-    <small>Продажи и касса · ${page ? 'стр. ' + (i + 1) + ' из ' + pages.length : materials[id].type}</small>
+    <small>${id === 'inventory' ? 'Склад' : 'Продажи и касса'} · ${page ? 'стр. ' + (i + 1) + ' из ' + pages.length : materials[id].type}</small>
     <h2>${materials[id].title.replace(/\.pdf$/i, '')}</h2>
     ${sections.map(([title, ...lines]) => '<h3>' + title + '</h3>' +
       lines.map(line => '<p>' + text(line) + '</p>').join('')).join('')}
@@ -36,23 +44,25 @@ export function sourceBody(id, step) {
 
 function render(view, url) {
   const id = url.searchParams.get('id');
-  if (!Object.hasOwn(documents, id)) {
+  if (!Object.hasOwn(materials, id)) {
     view.textContent = 'Источник недоступен';
     return;
   }
   const { title, type } = materials[id];
-  const { page, pages } = documents[id];
+  const { page, pages, download = id } = documents[id] || {};
+  const fragment = url.hash === '#fragment' || url.hash === '#missing';
+  const external = !page && !fragment ? 'index.html?screen=' + (materials[id].destination || id) : url.pathname + url.search + url.hash;
   const file = title.endsWith('.pdf') ? title : title + '.pdf';
   const action = (name, glyph) => `aria-label="${name}"><span class="icon" style="--icon:url('assets/${glyph}.svg')"></span>`;
   const modal = view.tagName === 'DIALOG';
   if (!modal) document.title = title + ' — Skillaz';
   view.innerHTML = `<header>
     <strong>${page ? file : title}</strong><small>${page ? documents[id].size : type}</small>
-    ${modal ? `<a href="${url.href}" target="_blank" rel="noopener" ${action('Открыть в новой вкладке', 'sg-arrow-square-outlined')}</a>` : ''}
-    ${page ? `<a href="assets/${id}.pdf" download="${file}" ${action('Скачать файл', 'ds-download')}</a>` : ''}
+    ${modal ? `<a href="${external}" target="_blank" rel="noopener" ${action('Открыть в новой вкладке', 'sg-arrow-square-outlined')}</a>` : ''}
+    ${page ? `<a href="assets/${download}.pdf" download="${file}" ${action('Скачать файл', 'ds-download')}</a>` : ''}
     ${modal ? `<button autofocus ${action('Закрыть предпросмотр', 'chat-close')}</button>` : ''}
   </header>
-  <div class="source-pages ${page ? 'has-pages' : ''}">${sourceBody(id, url.hash === '#missing' ? 2 : undefined)}</div>
+  <div class="source-pages ${page ? 'has-pages' : ''}">${sourceBody(id, !fragment ? null : url.hash === '#missing' ? 2 : undefined)}</div>
   ${page ? '<output></output>' : ''}`;
   if (modal) {
     view.querySelector('button').onclick = () => view.close();
@@ -61,7 +71,7 @@ function render(view, url) {
   const area = view.querySelector('.source-pages');
   const top = area.getBoundingClientRect().top;
   const mark = area.querySelector('mark');
-  area.scrollTop = Math.max(0, mark.closest('article').getBoundingClientRect().top - top - 24,
+  if (mark) area.scrollTop = Math.max(0, mark.closest('article').getBoundingClientRect().top - top - 24,
     mark.getBoundingClientRect().top - top - area.clientHeight * 0.46);
   if (page) {
     const count = view.querySelector('output');
@@ -89,7 +99,9 @@ export function openSource(link, trigger) {
     dialog.remove();
     trigger?.focus({ preventScroll: true });
   };
-  render(dialog, new URL(link.href));
+  const id = link.dataset.materialPreview;
+  const url = id ? new URL('material.html?id=' + encodeURIComponent(id), location.href) : new URL(link.href);
+  render(dialog, url);
   return dialog;
 }
 

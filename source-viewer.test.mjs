@@ -35,3 +35,9 @@ test('Страница PDF и ссылка на скачивание соотв�
     assert.ok(sourceBody(id).split('</article>')[page - 1].includes('<mark>'));
   }
 });
+test('Просмотр из выдачи начинается сверху, у источника остаётся выделенный фрагмент', () => {
+  assert.doesNotMatch(sourceBody('coursefile', null), /<mark>/);
+  assert.match(sourceBody('coursefile'), /<mark>/);
+  assert.match(sourceBody('inventory', null), /инвентаризац/i);
+  assert.match(sourceBody('course', null), /Возвраты в магазине/);
+});

@@ -1,4 +1,4 @@
-import { adaptationPrompts, prompts } from './model.js?v=context-1';
+import { adaptationPrompts, prompts } from './model.js?v=context-2';
 
 export const demoGroups = [
   {
@@ -23,21 +23,16 @@ export const demoGroups = [
     id: 'context',
     label: 'Контекст',
     scenarios: [
-      ['context', 'Старт · курс', 'general', '', 'course'],
-      ['context-article', 'Старт · статья базы знаний', 'general', '', 'article'],
+      ['context-article', 'Старт · с материалом', 'general', '', 'article'],
       ['context-none', 'Старт · без материала', 'general'],
       ['context-switch', 'Смена страницы с черновиком', 'general', '', 'course'],
-      ['context-remove', 'Удаление и повторный вход', 'general', '', 'course'],
-      ['context-scroll', 'Прокрутка в поле ввода', 'general', '', 'course'],
       ['context-search', 'Переход из выдачи', 'general', '', 'course'],
       ['context-other', 'Поиск по другой теме', 'general', 'Найди инструкцию по инвентаризации', 'course'],
-      ['context-sources', 'Контекст и источники ответа', 'general', prompts.answer, 'course'],
-      ['context-history', 'Смена материала в переписке', 'general', '', 'coursefile'],
-      ['context-long', 'Длинное сообщение', 'general', '', 'longArticle'],
+      ['context-history', 'История переписки по разным материалам', 'general', '', 'coursefile'],
       ['context-link', 'Ссылка на другой курс', 'general', '', 'course'],
       ['context-unavailable', 'Материал недоступен', 'general'],
       ['context-broken', 'Ссылка не открывается', 'general', '', 'course'],
-      ['context-description', 'Только описание', 'general', 'Объясни проще', 'video']
+      ['context-description', 'Доступны только название и описание', 'general', 'Объясни проще', 'video']
     ]
   },
   {
