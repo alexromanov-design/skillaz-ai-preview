@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Skillaz AI — прототип LMS</title>
-  <link rel="stylesheet" href="styles.css?v=entries-1">
+  <link rel="stylesheet" href="styles.css?v=entries-2">
   <link rel="stylesheet" href="scroll-button.css">
   <link rel="stylesheet" href="chat-scrollbar.css">
   <link rel="stylesheet" href="source-viewer.css">
-  <link rel="stylesheet" href="pages.css?v=entries-1">
-  <script type="module" src="app.js?v=entries-1"></script>
+  <link rel="stylesheet" href="pages.css?v=entries-2">
+  <script type="module" src="app.js?v=entries-2"></script>
 </head>
 <body>
   <nav class="demo-toolbar" aria-label="Сценарии прототипа">
@@ -19,6 +19,8 @@
     <button id="demo-back" type="button" class="button small square tertiary" aria-label="Предыдущий сценарий" title="Предыдущий сценарий"><span class="icon"></span></button>
     <button id="demo-next" type="button" class="button small square tertiary" aria-label="Следующий сценарий" title="Следующий сценарий"><span class="icon"></span></button>
     <label id="page-control" hidden><span>Страница</span><select id="demo-page" aria-label="Страница LMS"></select></label>
+    <button hidden id="page-back" type="button" class="button small square tertiary" aria-label="Предыдущая страница" title="Предыдущая страница"><span class="icon"></span></button>
+    <button hidden id="page-next" type="button" class="button small square tertiary" aria-label="Следующая страница" title="Следующая страница"><span class="icon"></span></button>
     <div class="demo-devices" role="group" aria-label="Устройство">
       <label title="Десктоп">
         <input id="device-desktop" type="radio" name="device" aria-label="Десктоп" checked>

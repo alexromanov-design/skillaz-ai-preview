@@ -547,7 +547,7 @@ details[open] > summary .chev { transform: translateY(2px) rotate(225deg); }
 .demo-toolbar .button { flex: none; color: var(--secondary); border-radius: 8px; }
 .demo-toolbar .button:disabled { background: transparent; color: var(--border); }
 .demo-toolbar .button .icon { --icon: url("assets/ds-arrow-left.svg"); width: 16px; height: 16px; }
-#demo-next .icon { transform: rotate(180deg); }
+#demo-next .icon, #page-next .icon { transform: rotate(180deg); }
 @media (min-width: 760px) {
   #demo-scenario { width: 288px; }
 }
@@ -693,11 +693,11 @@ body:has(#device-mobile:checked) #app:has(.panel-open) { overflow: hidden; }
 /* Контекст в поле ввода и в отправленном сообщении. */
 .demo-toolbar [hidden], .user-toggle[hidden], .input-scrollbar[hidden] { display: none; }
 #demo-page { width: 238px; }
-@media (min-width: 1151px) {
+@media (min-width: 1251px) {
   .demo-toolbar:has(#page-control:not([hidden])) #demo-scenario { width: 340px; }
 }
 #page-control { margin-left: 8px; }
-@media (max-width: 1150px) {
+@media (max-width: 1250px) {
   .demo-toolbar:has(#page-control:not([hidden])) > label { flex: 1; }
   .demo-toolbar:has(#page-control:not([hidden])) > label span { display: none; }
 }

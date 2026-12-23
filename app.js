@@ -1,11 +1,11 @@
-import { requests, isPlayer, blocked, feedback } from './pages.js?v=entries-1';
+import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=entries-2';
 import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=entries-1';
 import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
 import { setupSources } from './source-popovers.js?v=entries-1';
-import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=entries-1';
+import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=entries-2';
 import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=entries-1';
-import { panel, shell } from './views.js?v=entries-1';
+import { panel, shell } from './views.js?v=entries-2';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -34,11 +34,13 @@ if (redirects.has(legacyScenario)) {
 let params = new URLSearchParams(location.search);
 const searchLatency = new Map([['fast', 250], ['slow', 2500]]).get(params.get('speed')) ?? 720;
 const screens = ['home', 'adaptation', 'track', 'catalog', 'library', ...Object.keys(materials).filter(key => key !== 'followup')];
-const initialPage = params.get('screen');
+const requestedPage = location.hash.slice(1) || params.get('screen');
+const previewFile = isKnowledgeFile(requestedPage) ? requestedPage : null;
+const initialPage = previewFile ? 'library' : params.get('screen');
 const presentedReplies = new WeakSet();
 const state = {
   page: screens.includes(initialPage) ? initialPage : 'home',
-  folded: {}, filtered: false, tab: 0,
+  catalog: {}, folded: {}, filtered: false, tab: 0,
   open: false, source: false, draft: '', query: '', request: null, chat: null, opener: null,
   failNext: params.get('scenario') === 'retry'
 };
@@ -67,18 +69,37 @@ function attachScrollButton(conversation) {
   update();
 }
 
+const pageSteps = [[document.querySelector('#page-back'), -1], [document.querySelector('#page-next'), 1]];
+const pageNames = {
+  home:'Главная', track:'Моё обучение', catalog:'Каталог обучения', library:'База знаний',
+  course:'Курс', program:'Программа'
+};
+const currentDemo = () => params.get('scenario') || 'home-icon';
+
+function syncPages() {
+  const id = currentDemo();
+  const pages = scenarioPages(id);
+  const hidden = !pages.includes(state.page);
+  document.querySelector('#page-control').hidden = hidden;
+  if (pageField.dataset.scenario !== id) {
+    pageField.dataset.scenario = id;
+    pageField.replaceChildren(...pages.map(key => new Option(
+      pageNames[key] || materials[key].type + ' · ' + materials[key].title, key
+    )));
+  }
+  pageField.value = state.page;
+  for (const [step, direction] of pageSteps) {
+    step.hidden = hidden;
+    step.disabled = !adjacentPage(id, state.page, direction);
+  }
+}
+
 let renderedPage;
 function render({ resetChat = false, focus = false, scroll = false, target, animateReply = false } = {}) {
   scrollObserver?.disconnect();
   disposeScrollbar?.();
   disposeComposer?.();
-  pageField.querySelector('option:disabled')?.remove();
-  if (![...pageField.options].some(option => option.value === state.page)) {
-    const current = new Option(materials[state.page]?.title || 'Главная', state.page);
-    current.disabled = true;
-    pageField.add(current);
-  }
-  pageField.value = state.page;
+  syncPages();
   const previousConversation = document.querySelector('#chat-scroll');
   const previousScroll = resetChat ? 0 : previousConversation?.scrollTop ?? state.chat?.scroll ?? 0;
   const samePage = renderedPage === state.page;
@@ -108,7 +129,7 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
     const oldRail = samePage && app.querySelector('.contents, .rail-tab');
     const oldHeight = oldRail?.offsetHeight;
     app.innerHTML = shell(state.page, {
-      folded: state.folded[state.page], filtered: state.filtered, tab: state.tab, sort: state.sort, list: state.list,
+      fromList: state.originList?.page, catalog: state.catalog, folded: state.folded[state.page], filtered: state.filtered, tab: state.tab, sort: state.sort, list: state.list,
       unassigned: params.get('scenario') === 'entry-empty' && state.page === 'track',
       panel: chatPanel, query: state.query, source: state.source, hasChat: Boolean(state.chat)
     });
@@ -156,16 +177,21 @@ function resetCollection(page) {
   const empty = params.get('scenario') === 'entry-search';
   state.tab = 0;
   state.query = empty && ['track','catalog','library'].includes(page) ? 'возврат без чека' : '';
-  state.filtered = empty && ['track','catalog'].includes(page);
+  state.filtered = empty && page === 'track';
+  state.catalog = {};
 }
 
-function showPage(page) {
+function showPage(page, fromCard = false) {
   if (!screens.includes(page)) return;
   if (state.open) state.chat.scroll = document.querySelector('#chat-scroll').scrollTop;
   if (state.chat && page !== state.page && !blocked(page)) enterPage(state.chat, page);
   if (blocked(page) || (isPlayer(page) && page !== state.page && getDemoGroup(params.get('scenario')).id !== 'context')) state.open = false;
+  const { query, filtered, tab, catalog } = state;
+  const previousList = state.originList;
+  state.originList = fromCard ? { page:state.page, query, filtered, tab, catalog } : null;
   state.page = page;
   resetCollection(page);
+  if (page === previousList?.page) Object.assign(state, previousList);
   state.source = false;
   updateHistory(true);
   render({focus:state.open});
@@ -525,7 +551,16 @@ app.addEventListener('click', event => {
       message.rating = message.rating === action ? null : action;
       render({ target: '[data-action="' + action + ':' + detail + '"]' });
       break;
-    case 'page': showPage(detail); break;
+    case 'page': showPage(detail, control.matches('.collection .learning-card')); break;
+    case 'reset-filters':
+    case 'remove-filter':
+      if (action === 'reset-filters') {
+        state.catalog.kind = [];
+        state.catalog.category = [];
+      } else state.catalog[detail].splice(Number(option), 1);
+      renderedPage = null;
+      render();
+      break;
     case 'filter':
     case 'layout':
     case 'sort':
@@ -556,6 +591,13 @@ app.addEventListener('click', event => {
         document.querySelector('[data-action="close"]').click();
         break;
       }
+      if (detail === 'query') {
+        const search = app.querySelector('#local-search');
+        if (search && search.elements.query.value.trim() !== state.query) {
+          search.requestSubmit();
+          if (!app.querySelector('[data-action="entry:query"]')) break;
+        }
+      }
       const immediate = action === 'ask' || detail === 'recommend';
       if (immediate && state.request) break;
       if (!state.chat) {
@@ -573,7 +615,7 @@ app.addEventListener('click', event => {
         submit(text,kind);
       } else {
         if (detail === 'query') {
-          const suggestion = state.query || 'Найди обязательное обучение';
+          const suggestion = searchDraft(state.query, state.catalog);
           if (state.chat.suggestion !== suggestion || !state.draft) state.draft = suggestion;
           state.chat.suggestion = suggestion;
         }
@@ -630,7 +672,37 @@ app.addEventListener('click', event => {
   }
 });
 
+app.addEventListener('change', event => {
+  const key = event.target.dataset.sort;
+  if (!key) return;
+  state.catalog[key] = event.target.value;
+  renderedPage = null;
+  render({ target:'[data-sort="' + key + '"]' });
+});
+
+function dismissFilter() {
+  const menu = app.querySelector('.catalog details[open]');
+  if (!menu) return;
+  menu.querySelector('form').reset();
+  menu.open = false;
+}
+document.addEventListener('click', event => {
+  if (!event.target.closest('.catalog details[open]')) dismissFilter();
+});
+app.addEventListener('toggle', event => {
+  if (event.target.matches('.catalog details:not([open])')) event.target.querySelector('form').reset();
+}, true);
+
+let searchTimer;
 app.addEventListener('input', event => {
+  if (event.target.matches('#local-search input') && !event.isComposing) {
+    clearTimeout(searchTimer);
+    const field = event.target;
+    searchTimer = setTimeout(() => {
+      if (field.isConnected && document.activeElement === field) field.form.requestSubmit();
+    }, 350);
+    return;
+  }
   if (event.target.matches('.menu-search input')) {
     const query = event.target.value.trim().toLowerCase();
     for (const entry of app.querySelectorAll('.menu-entry')) {
@@ -648,17 +720,33 @@ app.addEventListener('keydown', event => {
   }
 });
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && app.querySelector('.catalog details[open]') && !document.querySelector('dialog[open]')) {
+    dismissFilter();
+    return;
+  }
   if (event.key === 'Escape' && state.open && !document.querySelector('dialog[open]') && !event.defaultPrevented) document.querySelector('[data-action="close"]').click();
 });
 app.addEventListener('submit', event => {
   event.preventDefault();
   if (event.target.id === 'chat-form') submit(state.draft);
+  if (event.target.dataset.filter) {
+    const key = event.target.dataset.filter;
+    state.catalog[key] = new FormData(event.target).getAll('values');
+    renderedPage = null;
+    render({ target:'.catalog details:has([data-filter="' + key + '"]) summary' });
+  }
   if (event.target.id === 'local-search') {
-    const query = new FormData(event.target).get('query').trim();
+    clearTimeout(searchTimer);
+    const field = event.target.elements.query;
+    const {value, selectionStart, selectionEnd} = field;
+    const query = value.trim();
     if (['article','inventory','rules','longArticle'].includes(state.page)) showPage('library');
     renderedPage = null;
     state.query = query;
     render({ target: '#local-search input' });
+    const input = app.querySelector('#local-search input');
+    input.value = value;
+    input.setSelectionRange(selectionStart, selectionEnd);
   }
 });
 window.addEventListener('popstate', event => {
@@ -708,21 +796,21 @@ window.addEventListener('pagehide', () => {
   const scroll = document.querySelector('#chat-scroll')?.scrollTop ?? state.chat.scroll;
   const chat = { ...state.chat, scroll, studied: [...state.chat.studied],
     messages: state.chat.messages.filter(message => !message.loading) };
-  const { page, open, source, draft, request, query, filtered, folded, tab, sort, list } = state;
+  const { page, open, source, draft, request, query, catalog, filtered, folded, tab, sort, list } = state;
   try {
-    sessionStorage.setItem(snapshotKey, JSON.stringify({ url: location.href, chat, page, open, source, draft, request, query, filtered, folded, tab, sort, list }));
+    sessionStorage.setItem(snapshotKey, JSON.stringify({ url: location.href, chat, page, open, source, draft, request, query, catalog, filtered, folded, tab, sort, list }));
   } catch (error) {
     console.warn('Не удалось сохранить диалог', error);
   }
 });
 
 const hashPage = location.hash.slice(1);
-if (screens.includes(hashPage)) state.page = hashPage;
+if (!previewFile && screens.includes(hashPage)) state.page = hashPage;
 if (hashPage === 'source-fragment' && materials[state.page]) state.source = true;
 updateHistory();
 render();
 
-const scenario = params.get('scenario');
+const scenario = params.get('scenario') || 'home-icon';
 const sectionField = document.querySelector('#demo-section');
 const scenarioField = document.querySelector('#demo-scenario');
 const arrows = [[document.querySelector('#demo-back'), -1], [document.querySelector('#demo-next'), 1]];
@@ -756,7 +844,6 @@ function syncToolbar(id) {
   const owner = getDemoGroup(id);
   const group = owner.hidden ? getDemoGroup('general') : owner;
   sectionField.value = group.id;
-  document.querySelector('#page-control').hidden = false;
   const options = group.scenarios.map(([key, label]) => new Option(label, key));
   const selected = options.some(option => option.value === id);
   if (!selected) options.unshift(new Option('Выбрать сценарий', ''));
@@ -771,6 +858,7 @@ function startDemo(id) {
   app.scrollTop = 0;
   state.failNext = id === 'retry';
   state.opener = null;
+  state.originList = null;
   state.folded = {};
   renderedPage = null;
   state.sort = state.list = false;
@@ -778,7 +866,13 @@ function startDemo(id) {
   const [mode, question, context, welcomeGroup] = demos[id];
   if (mode === 'home') {
     const requested = location.hash.slice(1) || params.get('screen');
-    state.page = screens.includes(requested) ? requested : context || 'home';
+    state.page = entryPage(id, requested);
+    if (requested && requested !== state.page) {
+      const url = new URL(location.href);
+      url.searchParams.set('screen', state.page);
+      params = url.searchParams;
+      history.replaceState(history.state, '', url);
+    }
     resetCollection(state.page);
     Object.assign(state, { open: false, source: false, chat: null, request: null, draft: '' });
     updateHistory();
@@ -786,9 +880,12 @@ function startDemo(id) {
     window.scrollTo?.(0, 0);
     return;
   }
-  if (context) state.page = context;
+  const explicit = params.get('screen');
+  if (scenarioPages(id).includes(explicit)) state.page = explicit;
+  else if (context) state.page = context;
   else if (screens.includes(params.get('screen'))) state.page = params.get('screen');
   if (id === 'context-article' && Object.hasOwn(contextIcons, params.get('screen'))) state.page = params.get('screen');
+  if (isKnowledgeFile(state.page)) state.page = 'library';
   if (blocked(state.page)) {
     Object.assign(state,{open:false,chat:null,request:null});
     updateHistory();
@@ -809,6 +906,7 @@ function openDemo(id) {
   params = url.searchParams;
   state.page = 'home';
   state.query = '';
+  state.catalog = {};
   history.pushState({ page: state.page, source: false, open: true }, '', url);
   syncToolbar(id);
   startDemo(id);
@@ -819,16 +917,19 @@ sectionField.addEventListener('change', () => {
   if (group) openDemo(group.scenarios[0][0]);
 });
 scenarioField.addEventListener('change', () => openDemo(scenarioField.value));
-const names = {home:'Главная',track:'Моё обучение',catalog:'Каталог обучения',library:'База знаний'};
-const pages = [...Object.keys(names), ...Object.keys(contextIcons)];
-pageField.replaceChildren(...pages.map(id => new Option(names[id] || materials[id].type + ' · ' + materials[id].title, id)));
+for (const [step, direction] of pageSteps) {
+  step.addEventListener('click', () => showPage(adjacentPage(currentDemo(), state.page, direction)));
+}
 pageField.addEventListener('change', () => showPage(pageField.value));
 syncToolbar(scenario);
-if (restored) {
-  const {chat, draft, open, source, page, query = '', filtered, folded = {}, tab, sort, list} = restored;
-  Object.assign(state, {chat, draft, open: open && !blocked(page), source, page, query, filtered, folded, tab, sort, list});
+if (restored && !isKnowledgeFile(restored.page)) {
+  const {chat, draft, open, source, page, query = '', catalog = {}, filtered, folded = {}, tab, sort, list} = restored;
+  Object.assign(state, {chat, draft, open: open && !blocked(page), source, page, query, catalog, filtered, folded, tab, sort, list});
   renderedPage = null;
   updateHistory();
   render({focus:state.open});
   if (restored.request) requestReply(restored.request.kind, restored.request.text, restored.request.material);
-} else if (Object.hasOwn(demos, scenario)) startDemo(scenario);
+} else if (params.has('scenario') && Object.hasOwn(demos, scenario)) startDemo(scenario);
+if (previewFile && state.page === 'library') {
+  app.querySelector('.knowledge article [data-material-preview="' + previewFile + '"]')?.click();
+}

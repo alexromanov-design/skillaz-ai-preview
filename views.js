@@ -2,8 +2,8 @@ import { contextIcons } from './context.js?v=entries-1';
 import { documents, excerpt, sourceUrl } from './source-viewer.js?v=entries-1';
 import { adaptationPrompts, materials, prompts } from './model.js?v=entries-1';
 
-import { icon, button, escape } from './ui.js?v=entries-1';
-import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=entries-1';
+import { icon, button, escape } from './ui.js?v=entries-2';
+import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=entries-2';
 export { icon, button, escape };
 
 const nav = [
@@ -91,7 +91,7 @@ function adaptationPage() {
   </div>`;
 }
 
-function course(page) {
+function course(page, fromList) {
   const isProgram = ['program','service'].includes(page);
   const team = page === 'feedbackCourse';
   const material = materials[page];
@@ -105,7 +105,7 @@ function course(page) {
       ${i && !isProgram ? icon('player-lock') : ''}</button>`;
   }).join('');
   return `<div class="page-content detail">
-    <div>${button('Назад', isProgram ? 'page:catalog' : 'page:track', { variant: 'tertiary', glyph: 'ds-arrow-left' })}</div>
+    <div>${button('Назад', 'page:' + (fromList || (isProgram ? 'catalog' : 'track')), { variant: 'tertiary', glyph: 'ds-arrow-left' })}</div>
     <div class="course-detail-grid">
       <section class="course-main">
         <h1>${material.title}</h1>
@@ -140,10 +140,12 @@ function materialPath(path) {
   return `<p class="meta material-path"><span class="sr-only">Расположение: </span>${crumbs}</p>`;
 }
 
-function reader(page, source) {
+function reader(page, source, fromList) {
   const material = materials[page];
   if (page === 'negotiation' || page === 'negotiationProgram') {
-    return `<div class="page-content detail"><div class="course-detail-grid"><section class="course-main">
+    return `<div class="page-content detail">
+      <div>${button('Назад','page:' + (fromList || 'catalog'),{ variant:'tertiary', glyph:'ds-arrow-left' })}</div>
+      <div class="course-detail-grid"><section class="course-main">
       <h1>${material.title}</h1><p class="card-meta">${material.type}</p><p class="intro">${material.description}</p>
       <h2>Содержание</h2>${page === 'negotiationProgram' ? button(materials.negotiation.title, 'page:negotiation') : '<ol><li>Подготовка к встрече</li><li>Вопросы клиенту</li><li>Фиксация договорённостей</li></ol>'}
     </section><aside class="course-summary"><img class="course-detail-cover" src="assets/${materialCovers[page]}" alt=""></aside></div></div>`;
@@ -177,8 +179,8 @@ export function shell(page, options) {
   let body = page === 'adaptation' ? adaptationPage() : home();
   if (['catalog', 'track'].includes(page)) body = collection(page, options);
   if (isKnowledge(page)) body = knowledge(page, options);
-  if (['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = course(page);
-  if (materials[page] && !isKnowledge(page) && !['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = reader(page, source);
+  if (['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = course(page, options.fromList);
+  if (materials[page] && !isKnowledge(page) && !['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = reader(page, source, options.fromList);
   return `<div class="layout ${panel ? 'panel-open' : ''}">
     <aside class="sidebar" aria-label="Навигация LMS"><button class="brand" data-action="page:home" aria-label="Skillaz — главная"><img src="assets/logo.svg" alt="Skillaz"></button>
       ${desktopMenu(page)}

@@ -90,3 +90,28 @@ export const demos = Object.fromEntries([
 export function getDemoGroup(scenario) {
   return demoGroups.find(group => group.scenarios.some(([id]) => id === scenario)) || demoGroups[0];
 }
+
+const pageSets = {
+  'home-icon': ['home','track','catalog','library','course','program'],
+  'entry-search': ['track','catalog','library'],
+  'context-article': ['article','course','program','coursefile','video','scorm','longArticle'],
+  'context-switch': ['course','article','coursefile','inventory','home'],
+  'context-search': ['course','coursefile','article','inventory'],
+  'context-history': ['coursefile','course','article','longArticle']
+};
+
+export function scenarioPages(id) {
+  return Object.hasOwn(pageSets, id) ? pageSets[id] : [];
+}
+
+export function adjacentPage(id, page, direction) {
+  const pages = scenarioPages(id);
+  const index = pages.indexOf(page);
+  return index < 0 ? undefined : pages[index + direction];
+}
+
+export function entryPage(id, requested) {
+  const linkedPages = ['article','rules','inventory','longArticle','negotiation','negotiationProgram','service','feedbackCourse'];
+  if (id === 'home-icon' && linkedPages.includes(requested)) return requested;
+  return scenarioPages(id).includes(requested) ? requested : demos[id][2] || 'home';
+}
