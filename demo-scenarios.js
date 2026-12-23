@@ -1,19 +1,22 @@
-import { adaptationPrompts, prompts } from './model.js?v=context-2';
+import { adaptationPrompts, prompts } from './model.js?v=entries-1';
 
 export const demoGroups = [
   {
     id: 'entries',
     label: 'Входы и выходы',
     scenarios: [
-      ['home-icon', 'Вход из шапки', 'home']
+      ['home-icon', 'Вход из шапки', 'home'],
+      ['entry-player', 'Статья в курсе', 'home', '', 'feedback'],
+      ['entry-article', 'Статья базы знаний', 'home', '', 'article'],
+      ['entry-search', 'Нет результатов поиска или фильтрации', 'home', '', 'track'],
+      ['entry-empty', 'Нет назначенных обучений', 'home', '', 'track']
     ]
   },
   {
     id: 'general',
     label: 'Общее',
     scenarios: [
-      ['general', 'Старт · с адаптацией', 'general'],
-      ['without-adaptation', 'Старт · без адаптации', 'general'],
+      ['general', 'Старт', 'general'],
       ['empty', 'Пустая выдача', 'search', prompts.empty],
       ['retry', 'Ошибка поиска', 'search', 'Найди курс по возвратам'],
       ['vague', 'Уточнение запроса', 'search', prompts.vague]
@@ -56,7 +59,7 @@ export const demoGroups = [
       ['explain', 'Объяснение материала', 'tutor', 'Объясни проще', 'lesson'],
       ['practice', 'Тренировка', 'tutor', 'Хочу потренироваться', 'lesson'],
       ['recommendations', 'Подбор обучения', 'tutor', prompts.tutor],
-      ['tutor', 'Старт из материала', 'tutor', '', 'lesson'],
+      ['tutor', 'Старт из материала', 'tutor', 'Перескажи кратко эту статью', 'lesson'],
       ['course', 'Вход из курса', 'tutor', '', 'course'],
       ['video', 'Вопрос по видео', 'tutor', 'Объясни проще', 'video'],
       ['scorm', 'Вопрос по SCORM', 'tutor', 'Объясни проще', 'scorm']

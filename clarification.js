@@ -1,6 +1,6 @@
 import { panel } from './views.js';
 import { answer } from './clarification-answer.js';
-import { returnsSearchReply } from './model.js';
+import { returnsSearchReply } from './model.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
 
 const scenarios = [

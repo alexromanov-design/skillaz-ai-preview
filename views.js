@@ -1,15 +1,10 @@
-import { contextIcons } from './context.js?v=context-2';
-import { documents, excerpt, sourceUrl } from './source-viewer.js?v=context-2';
-import { adaptationPrompts, materials, prompts } from './model.js?v=context-2';
+import { contextIcons } from './context.js?v=entries-1';
+import { documents, excerpt, sourceUrl } from './source-viewer.js?v=entries-1';
+import { adaptationPrompts, materials, prompts } from './model.js?v=entries-1';
 
-export const icon = (name, extra = '') => `<span class="icon ${extra}" aria-hidden="true" style="--icon:url('assets/${name}.svg')"></span>`;
-export const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-export const button = (label, action, options = {}) => {
-  const { variant = 'secondary', glyph, suffix, sparkle = false, small = false, iconOnly = false, tooltip = false, xs = false, pressed } = options;
-  const name = escape(label);
-  const toggle = pressed === undefined ? '' : ` aria-pressed="${pressed}"`;
-  return `<button type="button" class="button ${variant}${xs ? ' xs' : small ? ' small' : ''}${iconOnly ? ' square' : ''}${tooltip ? ' has-tooltip' : ''}" data-action="${action}"${toggle}${iconOnly ? ` aria-label="${name}"${tooltip ? '' : ` title="${name}"`}` : ''}>${glyph ? (sparkle ? `<span class="paired-icon">${icon(glyph)}${icon('sg-astrostar-outlined', 'sparkle')}</span>` : icon(glyph)) : ''}${iconOnly ? '' : name}${suffix ? icon(suffix, 'suffix') : ''}${tooltip ? `<span class="tooltip-s" aria-hidden="true">${name}</span>` : ''}</button>`;
-};
+import { icon, button, escape } from './ui.js?v=entries-1';
+import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=entries-1';
+export { icon, button, escape };
 
 const nav = [
   ['home', 'ds-home', 'Главная'],
@@ -21,11 +16,6 @@ const nav = [
 function navigation(page) {
   const active = ['article', 'pdf'].includes(page) ? 'library' : page;
   return nav.map(([key, glyph, label]) => `<button class="nav-item" data-action="page:${key}" ${key === active ? 'aria-current="page"' : ''}>${icon(glyph)}${label}</button>`).join('');
-}
-
-function pageCard(id, eyebrow, description, glyph) {
-  const material = materials[id];
-  return `<button class="page-card" data-action="page:${id}"><span class="tile">${icon(glyph || material.icon)}</span><span class="meta">${eyebrow || material.type}</span><strong>${material.title}</strong><span class="muted body-small">${description || material.description}</span></button>`;
 }
 
 const desktopSections = [
@@ -40,7 +30,7 @@ function desktopMenu(page) {
       const row = `${icon('menu-' + key)}<span>${title}</span>${index ? '<span class="chev" aria-hidden="true"></span>' : ''}`;
       if (key === 'learning' || key === 'other') {
         const links = key === 'learning' ? nav.filter(([id]) => id === 'track' || id === 'catalog') : nav.filter(([id]) => id === 'library');
-        const open = links.some(([id]) => id === page);
+        const open = links.some(([id]) => id === page || (id === 'library' && isKnowledge(page)));
         return `<details class="menu-entry" ${open ? 'open' : ''}><summary class="menu-item">${row}</summary><div class="menu-items">${links.map(([id, glyph, label]) => button(label, 'page:' + id, { glyph, small: true, variant: 'tertiary' })).join('')}</div></details>`;
       }
       return `<div class="menu-item menu-entry">${row}</div>`;
@@ -48,9 +38,9 @@ function desktopMenu(page) {
 }
 
 function home() {
-  const tabs = [['Что мне сделать сегодня','3'],['Какие курсы мне назначены','11'],['Что у меня по ИПР','1'],['Что важного по адаптации','2'],['Что мне нужно пройти по оценке','3'],['Какие еще задания у меня есть','7']];
+  const tabs = [['Что мне сделать сегодня','3'],['Какие курсы мне назначены','11'],['Что у меня по ИПР','1'],['Что мне нужно пройти по оценке','3'],['Какие еще задания у меня есть','7']];
   const tasks = [
-    ['compass','План адаптации','Пройти тест на знание регламента информационной безопасности', 'В процессе','до 13 сен (-1 дн.)'],
+    ['menu-learning','Курс','Пройти тест на знание регламента информационной безопасности', 'В процессе','до 13 сен (-1 дн.)'],
     ['menu-learning','Курс','Корпоративная культура: как её не испортить и построить', 'В процессе','до 13 сен (-1 дн.)'],
     ['menu-rating','Оценка','Пульс команды: квартальная оценка', 'Не начата','до 14 сен (сегодня)']
   ];
@@ -68,7 +58,7 @@ function home() {
         </div>
       </div>
       <div class="task-filters">${tabs.map(([title,count],index) => `<span class="${index === 0 ? 'selected' : ''}">${title} <b>${count}</b></span>`).join('')}<button class="more-tabs" data-action="more-tabs" aria-expanded="false">Еще</button></div>
-      <div class="task-cards">${tasks.map(([glyph,type,title,status,due],index) => `<article class="task-card"><div class="card-meta">${icon(glyph)}${type}${index === 1 ? '<span class="required">Обязательный</span>' : ''}</div><h3>${index === 0 ? `<button type="button" class="task-link" data-action="page:adaptation">${title}</button>` : title}</h3><span class="task-status ${index === 2 ? 'not-started' : ''}">${status}</span><p class="deadline ${index === 2 ? 'today' : ''}">${due}</p></article>`).join('')}</div>
+      <div class="task-cards">${tasks.map(([glyph,type,title,status,due],index) => `<article class="task-card"><div class="card-meta">${icon(glyph)}${type}${index === 1 ? '<span class="required">Обязательный</span>' : ''}</div><h3>${index === 0 ? `<button type="button" class="task-link" data-action="page:track">${title}</button>` : title}</h3><span class="task-status ${index === 2 ? 'not-started' : ''}">${status}</span><p class="deadline ${index === 2 ? 'today' : ''}">${due}</p></article>`).join('')}</div>
     </section>
     <section aria-labelledby="continue-title"><h2 id="continue-title">Продолжите обучение</h2><div class="learning-cards">${cards.map(([cover,title,count,percent],index)=>`<article class="learning-card"><div class="learning-cover"><img src="assets/cover-${cover}.jpg" alt=""><span class="cover-label ${index ? 'recommended' : ''}">${index ? 'Рекомендовано' : 'Обязательное'}</span><span class="progress-count">${count}</span><span class="cover-progress" style="--progress: ${percent}%"></span></div><div class="learning-description"><h3>${title}</h3><p class="card-meta">${icon('menu-learning')}Онлайн-курс <span class="rating">★</span> 4.5</p></div></article>`).join('')}</div></section>
   </div>`;
@@ -101,51 +91,40 @@ function adaptationPage() {
   </div>`;
 }
 
-function collection(page, query) {
-  const catalog = page === 'catalog';
-  const library = page === 'library';
-  const title = catalog ? 'Каталог' : library ? 'База знаний' : 'Моё обучение';
-  const ids = library ? ['article', 'pdf'] : ['course', 'program'];
-  const filtered = ids.filter((id) => !query || materials[id].title.toLowerCase().includes(query.toLowerCase().trim()));
-  return `<div class="page-content"><h1>${title}</h1>
-    <div class="section-header collection-tools">
-      <form class="local-search" id="local-search">${icon('ds-search')}<input name="query" aria-label="Поиск по разделу" placeholder="${catalog ? 'Поиск по каталогу' : library ? 'Поиск по базе знаний' : 'Поиск по моему обучению'}" value="${escape(query)}"><button class="button tertiary small" type="submit">Найти</button></form>
-      ${query ? button('Сбросить', 'clear-query', { variant: 'tertiary' }) : ''}
-    </div>
-    ${filtered.length ? `<div class="card-grid">${filtered.map(id => pageCard(id)).join('')}</div>` : `
-      <section class="empty"><span class="tile">${icon('ds-search')}</span><h2>Ничего не нашли</h2><p class="muted">Попробуйте изменить запрос.${catalog ? ' Skillaz AI может поискать также в элементах курса и базе знаний.' : ''}</p>
-      ${catalog ? button('Поискать в Skillaz AI', 'entry:catalog', { glyph: 'sg-astrostar-outlined' }) : ''}</section>`}
-  </div>`;
-}
-
 function course(page) {
-  const isProgram = page === 'program';
+  const isProgram = ['program','service'].includes(page);
+  const team = page === 'feedbackCourse';
   const material = materials[page];
-  const rows = isProgram ? ['course'] : ['lesson', 'video', 'scorm'];
-  const outline = ids => ids.map(id => {
+  const rows = team ? feedback : page === 'service' ? ['negotiation','course'] : isProgram ? ['course'] : returns;
+  const outline = ids => ids.map((id,i) => {
     const item = materials[id];
-    return `<div class="learning-row"><span class="tile">${icon('context-' + contextIcons[id])}</span><div class="grow"><strong>${item.title}</strong><p class="meta">${item.type}</p></div>${button(item.open, 'page:' + id, { small: true, variant: 'tertiary' })}</div>`;
+    const glyph = contextIcons[id] || ({'Задание':'assignment','Видео':'video','Тест':'test','Опрос':'survey'})[item.type] || 'article';
+    const time = ids === returns ? ' · '+duration[i]+' мин' : '';
+    return `<button class="learning-row" data-action="page:${id}"><span class="tile">${icon('context-'+glyph)}</span>
+      <span class="grow">${item.title}<small class="meta">${item.type.replace(' курса','')}${time}</small></span>
+      ${i && !isProgram ? icon('player-lock') : ''}</button>`;
   }).join('');
   return `<div class="page-content detail">
     <div>${button('Назад', isProgram ? 'page:catalog' : 'page:track', { variant: 'tertiary', glyph: 'ds-arrow-left' })}</div>
     <div class="course-detail-grid">
       <section class="course-main">
         <h1>${material.title}</h1>
-        <p class="card-meta">${icon('context-' + contextIcons[page])}${isProgram ? 'Программа' : 'Онлайн-курс'} <span class="rating">★</span> 4.5</p>
-        <p class="intro">${material.description}</p>
-        <div class="detail-progress"><span class="meta">Пройдено 0 из ${rows.length}</span><progress value="0" max="${rows.length}" aria-label="Прогресс"></progress></div>
-        <div class="course-tags"><span>Продажи</span><span>Возвраты</span></div>
+        <p class="card-meta">${icon('context-' + contextIcons[page])}${isProgram ? 'Программа' : 'Онлайн-курс'} <span class="rating">★</span> 4.9 · 3 ч</p>
+        <p class="intro">${page === 'course' ? 'Покупатель хочет вернуть товар, но не сохранил чек. Как найти покупку и убедиться, что это нужная операция? В этом курсе вы научитесь оформлять возврат на кассе, разберёте спорные ситуации и узнаете, когда стоит обратиться к старшему кассиру.' : material.description}</p>
+        <div class="detail-progress"><span class="meta">Пройдено ${team?1:0} из ${rows.length}</span><progress value="${team?1:0}" max="${rows.length}" aria-label="Прогресс"></progress></div>
+        <div class="course-tags">${team ? '<span>Коммуникация</span>' : '<span>Возвраты</span><span>Работа на кассе</span><span>Розница</span><span>Сервис</span><span>Общение с покупателем</span>'}</div>
         <div class="course-tabs">
           <input type="radio" name="course-tab" id="course-content" checked><label for="course-content">Содержание</label>
           <input type="radio" name="course-tab" id="course-files"><label for="course-files">Материалы</label>
           <div class="outline course-content-pane">${outline(rows)}</div>
-          <div class="outline course-files-pane">${outline(['coursefile'])}</div>
+          <div class="outline course-files-pane">${outline(team ? ['recap'] : ['coursefile','returnsMemo','scorm'])}</div>
         </div>
       </section>
       <aside class="course-summary">
-        <img class="course-detail-cover" src="assets/course-detail-cover.png" alt="">
-        ${button('Начать обучение', isProgram ? 'page:course' : 'page:lesson', { variant: 'primary' })}
-        ${isProgram ? '' : button('Помочь с обучением', 'entry:course', { glyph: 'sg-astrostar-outlined' })}
+        <img class="course-detail-cover" src="assets/${team ? 'track-1.jpg' : isProgram ? 'track-0.jpg' : 'result-course-cover.png'}" alt="">
+        <div class="course-cta">${button('Начать обучение', 'page:'+(team ? 'feedback' : rows[0]), { variant: 'primary' })}
+        ${button('В избранное','favorite',{glyph:'favorite', iconOnly:true, pressed:false})}
+        ${button('Скопировать ссылку','share',{glyph:'share-course', iconOnly:true})}</div>
         <dl><dt>Тип назначения</dt><dd>Обязательное</dd><dt>Дедлайн</dt><dd>—</dd></dl>
       </aside>
     </div>
@@ -169,39 +148,37 @@ function reader(page, source) {
       <h2>Содержание</h2>${page === 'negotiationProgram' ? button(materials.negotiation.title, 'page:negotiation') : '<ol><li>Подготовка к встрече</li><li>Вопросы клиенту</li><li>Фиксация договорённостей</li></ol>'}
     </section><aside class="course-summary"><img class="course-detail-cover" src="assets/${materialCovers[page]}" alt=""></aside></div></div>`;
   }
-  const activity = ['training', 'test', 'survey', 'assignment'].includes(page);
-  const coursePage = activity || ['returnsMemo', 'lesson', 'video', 'scorm', 'coursefile', 'webinar', 'audio'].includes(page);
+  const activity = page === 'training';
+  const coursePage = activity || ['returnsMemo', 'coursefile', 'webinar', 'audio'].includes(page);
   const pdf = ['returnsMemo', 'pdf', 'coursefile', 'kbfile'].includes(page);
   return `<div class="page-content detail">
     <div>${button(coursePage ? 'Назад к курсу' : 'Назад к базе знаний', coursePage ? 'page:course' : 'page:library', { variant: 'tertiary', glyph: 'ds-arrow-left' })}</div>
     <div class="section-header">
       ${materialPath(material.path)}
-      ${source || pdf || ['webinar', 'audio'].includes(page) ? '' : button('Помочь с материалом', 'entry:' + page, { glyph: 'sg-astrostar-outlined' })}
     </div>
     <div class="reading">
       <h1>${material.title}</h1>
-      <p class="meta reading-meta">${material.type}${coursePage ? (page === 'lesson' ? ' · 5 мин' : page === 'video' ? ' · 8 мин' : '') : ''}</p>
+      <p class="meta reading-meta">${material.type}</p>
       ${pdf && !source ? `<div class="pdf-intro"><p class="meta">Страница 1</p><h2>${escape(material.title)}</h2><p>Порядок оформления возвратов и поиска операций на кассе.</p></div>` : ''}
-      ${activity || page === 'inventory' ? `<p>${escape(material.description)}</p>` : page === 'rules' ? `<section id="source-fragment">
-          <h2>Проверка покупки</h2><p>Найдите покупку в журнале продаж и сверьте название товара и сумму.</p>
-          <h2>Оформление на кассе</h2><p>В исходной операции выберите товары для возврата. Перед подтверждением проверьте количество и итоговую сумму.</p>
-        </section>` : ['video', 'scorm', 'webinar', 'audio'].includes(page) ? `<div class="video-placeholder">${icon('ds-play')}<span>${material.title}</span></div><p>${material.description}</p>` : `
-        <p>${page === 'lesson' ? 'Покупатель может обратиться за возвратом без бумажного чека. Начните с проверки, можно ли найти запись о покупке.' : 'Для проверки возврата найдите запись о покупке в кассе.'}</p>
+      ${activity ? `<p>${escape(material.description)}</p>` : ['webinar','audio'].includes(page) ? `<div class="video-placeholder">${icon('ds-play')}<span>${material.title}</span></div><p>${material.description}</p>` : `
+        <p>Для проверки возврата найдите запись о покупке в кассе.</p>
         <section class="source-fragment ${source ? 'highlight' : ''}" id="source-fragment">
           ${pdf ? `<p class="meta">Страница ${page === 'kbfile' ? '2' : '4'}</p>` : ''}<h2>Поиск операции</h2>${documents[page]?.quote ? `<p>${escape(excerpt(page))}</p>` : ''}
           <ol><li>Уточните дату покупки.</li><li>Найдите операцию в кассе. Если есть несколько совпадений, сверьте сумму или товар.</li><li>Если покупку найти не удалось, обратитесь к старшему кассиру.</li></ol>
         </section>`}
-      ${page === 'lesson' ? `<div class="reading-footer">${button('Следующий элемент', 'page:video', { variant: 'primary' })}</div>` : ''}
     </div>
   </div>`;
 }
 
-export function shell(page, { panel, query, source, hasChat }) {
+export function shell(page, options) {
+  const { panel, source, hasChat } = options;
+  if (isPlayer(page)) return player(page, options);
   const showReturn = source && hasChat && !panel;
   let body = page === 'adaptation' ? adaptationPage() : home();
-  if (['catalog', 'track', 'library'].includes(page)) body = collection(page, query);
-  if (['course', 'program'].includes(page)) body = course(page);
-  if (materials[page] && !['course', 'program'].includes(page)) body = reader(page, source);
+  if (['catalog', 'track'].includes(page)) body = collection(page, options);
+  if (isKnowledge(page)) body = knowledge(page, options);
+  if (['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = course(page);
+  if (materials[page] && !isKnowledge(page) && !['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = reader(page, source);
   return `<div class="layout ${panel ? 'panel-open' : ''}">
     <aside class="sidebar" aria-label="Навигация LMS"><button class="brand" data-action="page:home" aria-label="Skillaz — главная"><img src="assets/logo.svg" alt="Skillaz"></button>
       ${desktopMenu(page)}
@@ -209,6 +186,7 @@ export function shell(page, { panel, query, source, hasChat }) {
     <div class="work">
       <header class="topbar">
         <button class="brand mobile-brand" data-action="page:home" aria-label="Skillaz — главная"><img src="assets/mobile-mark.svg" alt=""><img src="assets/mobile-logo.svg" alt=""></button>
+        <span class="portal">Портал <span class="chev"></span></span>
         <div class="header-actions">
           ${showReturn ? button('К разговору в Skillaz AI', 'return', { glyph: 'ds-chat', variant: 'tertiary' }) : `<button class="button tertiary small ai-trigger" aria-label="Skillaz AI" data-action="entry:general" aria-expanded="${Boolean(panel)}" aria-controls="assistant-panel"><img src="assets/ai-trigger.svg" alt=""><span>Skillaz AI</span></button>`}
           <span class="notification"><img src="assets/bell.svg" alt="Уведомления"></span>
@@ -223,10 +201,10 @@ export function shell(page, { panel, query, source, hasChat }) {
   </div>`;
 }
 
-const materialCovers = { negotiation: 'negotiation.png', negotiationProgram: 'negotiation-program.png', course: 'result-course-cover.png', program: 'result-program-cover.png' };
+const materialCovers = { feedbackCourse: 'track-1.jpg', negotiation: 'negotiation.png', negotiationProgram: 'negotiation-program.png', course: 'result-course-cover.png', program: 'result-program-cover.png' };
 const materialGlyphs = {
   returnsMemo: 'result-file', coursefile: 'result-file', kbfile: 'result-file', pdf: 'result-file',
-  inventory: 'result-text-lines', rules: 'result-text-lines', article: 'result-text-lines', lesson: 'result-text-lines', followup: 'result-text-lines',
+  longArticle: 'result-text-lines', feedback: 'result-text-lines', inventory: 'result-text-lines', rules: 'result-text-lines', article: 'result-text-lines', lesson: 'result-text-lines', followup: 'result-text-lines',
   video: 'result-video', scorm: 'result-scorm', webinar: 'result-webinar', audio: 'result-audio'
 };
 const materialNotes = {
@@ -239,7 +217,7 @@ const materialNotes = {
 function resultCard(id, compact, sourceLabel, materialExample, revealIndex = null, note) {
   const item = materials[id];
   const cover = materialCovers[id];
-  const action = sourceLabel || item.open;
+  const action = sourceLabel || item.open || 'Открыть материал';
   const type = {
     course: 'Онлайн-курс', program: 'Программа курсов', kbfile: 'Файл базы знаний', pdf: 'Файл базы знаний',
     returnsMemo: 'Файл', coursefile: 'Файл'
@@ -313,7 +291,7 @@ function sourceFooter(message, index) {
 
 function contextLabel(id, unavailable = false) {
   const title = unavailable ? 'Материал недоступен' : materials[id].title;
-  return icon('context-' + contextIcons[id]) + `<span class="context-title">${escape(title)}</span>`;
+  return icon('context-' + (contextIcons[id] || 'article')) + `<span class="context-title">${escape(title)}</span>`;
 }
 
 function contextChip(id) {
@@ -384,9 +362,9 @@ function turn(message, animate, index) {
 }
 
 function start(chat) {
-  const expanded = chat.welcomeGroup ?? (chat.mode === 'search' ? 'search' : 'adaptation');
+  const expanded = chat.welcomeGroup ?? (chat.mode === 'search' ? 'search' : '');
   const groups = [
-    chat.hasAdaptation !== false && ['compass', 'Разобраться с адаптацией', expanded === 'adaptation', [['Что мне сделать сегодня','adapt:today'], ['Покажи сводку','adapt:summary'], ['Объясни мою задачу','adapt:task']]],
+    chat.hasAdaptation === true && ['compass', 'Разобраться с адаптацией', expanded === 'adaptation', [['Что мне сделать сегодня','adapt:today'], ['Покажи сводку','adapt:summary'], ['Объясни мою задачу','adapt:task']]],
     ['ds-search', 'Найти материалы', expanded === 'search', [['Найди материал по описанию','draft:description'], ['Найди инструкцию','draft:instruction'], ['Найди обучение','draft:learning'], ['Собери материалы по теме','draft:collection']]],
     ['menu-learning', 'Помочь с обучением и развитием', expanded === 'tutor', [['Объясни проще','quick:explain'], ['Покажи рабочий пример','quick:example'], ['Дай упражнение','quick:practice'], ['Посоветуй обучение','draft:learning'], ['Помоги составить план действий','draft:plan']]]
   ].filter(Boolean);

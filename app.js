@@ -1,10 +1,11 @@
-import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=context-2';
-import { setupComposer } from './composer.js?v=context-2';
+import { requests, isPlayer, blocked, feedback } from './pages.js?v=entries-1';
+import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=entries-1';
+import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
-import { setupSources } from './source-popovers.js?v=context-2';
-import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=context-2';
-import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=context-2';
-import { panel, shell } from './views.js?v=context-2';
+import { setupSources } from './source-popovers.js?v=entries-1';
+import { adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=entries-1';
+import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=entries-1';
+import { panel, shell } from './views.js?v=entries-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -13,6 +14,7 @@ const app = document.querySelector('#app');
 const initialUrl = new URL(location.href);
 const legacyScenario = initialUrl.searchParams.get('scenario');
 const redirects = new Map([
+  ['without-adaptation', 'general'],
   ['context', 'context-article'],
   ['context-remove', 'context-switch'],
   ['context-scroll', 'context-switch'],
@@ -36,6 +38,7 @@ const initialPage = params.get('screen');
 const presentedReplies = new WeakSet();
 const state = {
   page: screens.includes(initialPage) ? initialPage : 'home',
+  folded: {}, filtered: false, tab: 0,
   open: false, source: false, draft: '', query: '', request: null, chat: null, opener: null,
   failNext: params.get('scenario') === 'retry'
 };
@@ -69,17 +72,17 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
   scrollObserver?.disconnect();
   disposeScrollbar?.();
   disposeComposer?.();
-  const sectionName = { track: 'Моё обучение', library: 'База знаний', catalog: 'Каталог', adaptation: 'Адаптация' }[state.page];
   pageField.querySelector('option:disabled')?.remove();
-  if (sectionName) {
-    const current = new Option(sectionName + ' · без материала', state.page);
+  if (![...pageField.options].some(option => option.value === state.page)) {
+    const current = new Option(materials[state.page]?.title || 'Главная', state.page);
     current.disabled = true;
     pageField.add(current);
   }
   pageField.value = state.page;
   const previousConversation = document.querySelector('#chat-scroll');
   const previousScroll = resetChat ? 0 : previousConversation?.scrollTop ?? state.chat?.scroll ?? 0;
-  const previousGroups = focus && !resetChat ? Array.from(app.querySelectorAll('.prompt-group'), group => group.open) : [];
+  const samePage = renderedPage === state.page;
+  const previousGroups = samePage && focus && !resetChat ? Array.from(app.querySelectorAll('.prompt-group'), group => group.open) : [];
   const menuQuery = app.querySelector('.menu-search input')?.value ?? '';
   const reveal = new Set();
   if (state.open) {
@@ -93,12 +96,29 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
     draft: state.draft, pending: Boolean(state.request), entering: !previousConversation, reveal
   }) : null;
   const currentPanel = app.querySelector('#assistant-panel');
-  if (chatPanel && currentPanel && renderedPage === state.page) {
+  const layout = app.querySelector('.layout');
+  if (samePage && layout && Boolean(currentPanel) !== Boolean(chatPanel) && !state.source) {
+    layout.classList.toggle('panel-open', state.open);
+    layout.querySelector('.ai-trigger')?.setAttribute('aria-expanded', String(state.open));
+    if (chatPanel) layout.insertAdjacentHTML('beforeend', chatPanel);
+    else currentPanel.remove();
+  } else if (chatPanel && currentPanel && samePage) {
     currentPanel.outerHTML = chatPanel;
   } else {
+    const oldRail = samePage && app.querySelector('.contents, .rail-tab');
+    const oldHeight = oldRail?.offsetHeight;
     app.innerHTML = shell(state.page, {
+      folded: state.folded[state.page], filtered: state.filtered, tab: state.tab, sort: state.sort, list: state.list,
+      unassigned: params.get('scenario') === 'entry-empty' && state.page === 'track',
       panel: chatPanel, query: state.query, source: state.source, hasChat: Boolean(state.chat)
     });
+    const rail = app.querySelector('.contents, .rail-tab');
+    if (oldHeight && rail && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      rail.animate([{height: oldHeight+'px'}, {height: rail.offsetHeight+'px'}], {duration:260,easing:'ease-out'});
+    }
+    const nav = app.querySelector('.contents nav');
+    const active = nav?.querySelector('[aria-current]');
+    if (active) nav.scrollTop = Math.max(0, active.offsetTop - nav.clientHeight / 2);
     renderedPage = state.page;
   }
   app.querySelectorAll('.prompt-group').forEach((group, index) => {
@@ -128,32 +148,41 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
 function updateHistory(push = false) {
   const url = new URL(location.href);
   url.hash = state.page === 'home' ? '' : state.page;
+  if (push) url.searchParams.set('screen',state.page);
   history[push ? 'pushState' : 'replaceState']({ page: state.page, source: state.source, open: state.open }, '', url);
+}
+
+function resetCollection(page) {
+  const empty = params.get('scenario') === 'entry-search';
+  state.tab = 0;
+  state.query = empty && ['track','catalog','library'].includes(page) ? 'возврат без чека' : '';
+  state.filtered = empty && ['track','catalog'].includes(page);
 }
 
 function showPage(page) {
   if (!screens.includes(page)) return;
   if (state.open) state.chat.scroll = document.querySelector('#chat-scroll').scrollTop;
-  if (state.chat && page !== state.page) enterPage(state.chat, page);
+  if (state.chat && page !== state.page && !blocked(page)) enterPage(state.chat, page);
+  if (blocked(page) || (isPlayer(page) && page !== state.page && getDemoGroup(params.get('scenario')).id !== 'context')) state.open = false;
   state.page = page;
-  state.query = '';
+  resetCollection(page);
   state.source = false;
   updateHistory(true);
-  render();
+  render({focus:state.open});
   app.scrollTop = 0;
   window.scrollTo(0, 0);
 }
 
-function openEntry(mode, context = null, draft = '', welcomeGroup, demoId) {
+function openEntry(mode, context = null, draft = '', welcomeGroup, demoId, immediate = false) {
   state.request = null;
-  state.chat = { mode, context, welcomeGroup, hasAdaptation: params.get('scenario') !== 'without-adaptation' && getDemoGroup(params.get('scenario')).id !== 'context', studied: new Set(), messages: [], pending: null, attempt: 0, scroll: 0, topic: 'returns', adaptationRole: params.get('role') || 'employee' };
+  state.chat = { mode, context, welcomeGroup, hasAdaptation: mode === 'adaptation', studied: new Set(), messages: [], pending: null, attempt: 0, scroll: 0, topic: 'returns', adaptationRole: params.get('role') || 'employee' };
   state.open = true;
   state.source = false;
-  if (Object.hasOwn(contextIcons, state.page)) enterPage(state.chat, state.page);
+  if (state.page !== 'home') enterPage(state.chat, state.page);
   if (Object.hasOwn(contextExamples, demoId)) contextExamples[demoId](state.chat, params.get('message') === 'long');
   state.draft = draft;
   updateHistory();
-  render({ resetChat: true, focus: mode === 'search', target: mode === 'search' ? undefined : '#assistant-panel' });
+  if (!immediate) render({ resetChat: true, focus: true });
 }
 
 function say(text, other = {}) {
@@ -173,6 +202,9 @@ function showReply() {
 
 function practiceQuestion() {
   const chat = state.chat;
+  if (chat.topic === 'feedback') return chat.attempt === 1
+    ? 'Коллега прислал отчёт без итоговой суммы. Как скажешь ему об этом без оценки личности?'
+    : 'Коллега несколько раз перебил тебя на встрече. Как обсудишь с ним ситуацию и следующий шаг?';
   if (chat.topic === 'inventory') return 'По ведомости в магазине 12 коробок, при пересчёте вы нашли 10. Что вы запишете в ведомости и кому сообщите о расхождении?';
   if (chat.topic === 'client') return chat.attempt === 1
     ? 'Клиент сказал «Я подумаю» и собирается уйти. Какой вопрос вы зададите, чтобы понять причину?'
@@ -184,10 +216,17 @@ function beginPractice(material = state.chat.context) {
   const chat = state.chat;
   chat.pending = 'exercise';
   if (chat.attempt === 0) {
-    chat.exerciseSource = chat.topic === 'client' ? 'followup' : ['inventory', 'article', 'coursefile', 'kbfile', 'pdf'].includes(material) ? material : 'lesson';
+    chat.exerciseSource = chat.topic === 'feedback' ? material : chat.topic === 'client' ? 'followup' : ['inventory', 'article', 'coursefile', 'kbfile', 'pdf'].includes(material) ? material : 'lesson';
   }
   chat.attempt += 1;
   say(practiceQuestion(), { title: chat.attempt === 1 ? 'Тренировка' : 'Тренировка · Попытка ' + chat.attempt });
+}
+
+function documentsSummary(material) {
+  if (!['lesson','article','longArticle','rules','inventory'].includes(material)) return {};
+  const steps = material === 'inventory' ? ['Пересчитайте товары.', 'Сравните с ведомостью.', 'Сообщите о расхождениях руководителю смены.']
+    : ['Уточните дату покупки и найдите её в журнале продаж.', 'Сверьте сумму и товары в чеке.', 'Отметьте товары для возврата и проверьте итоговую сумму.'];
+  return {steps, ids:[material], citations:[]};
 }
 
 function answerTutor(kind, material) {
@@ -196,6 +235,23 @@ function answerTutor(kind, material) {
     return;
   }
   state.chat.studied.add(material);
+  if (feedback.includes(material) || material === 'feedbackCourse') {
+    if (kind === 'summary' && material === 'feedback') {
+      say('', {steps: [
+        'Выбери цель разговора. Поддерживающая обратная связь помогает закрепить успех, корректирующая — изменить действие, развивающая — выбрать следующий шаг.',
+        'Опиши ситуацию, действие коллеги и его последствия. Говори о том, что заметил, без оценок личности.',
+        'Спроси, как коллега видит ситуацию. Договоритесь, что каждый из вас сделает в следующий раз.'
+      ], ids:['feedback'], citations:[]});
+    } else {
+      say(kind === 'example' ? '«На встрече ты показал расчёт на примере клиента. Команда сразу поняла, откуда взялась сумма». Это поддерживающая обратная связь.'
+        : kind === 'summary' ? materials[material].description : 'Назови конкретный поступок, объясни, что из-за него произошло, и договорись с коллегой, что делать дальше.');
+    }
+    return;
+  }
+  if (kind === 'summary') {
+    say(materials[material].description || materials.lesson.description, documentsSummary(material));
+    return;
+  }
   if (['negotiation', 'negotiationProgram'].includes(material)) {
     say(kind === 'example' ? 'Если клиент говорит «Я подумаю», спросите, что ему хотелось бы уточнить перед решением.' : 'Сначала узнайте, что важно клиенту. Затем предложите решение и договоритесь о следующем шаге.');
     return;
@@ -265,6 +321,19 @@ function reply(kind, text, material = state.chat.context) {
     case 'vague':
       say('Опишите ситуацию чуть подробнее. Что произошло и что вам нужно сделать?');
       break;
+    case 'choose':
+      chat.pending = 'choice';
+      say('Чему вы хотите научиться? Напишите тему или выберите, что сейчас пригодится в работе.', {
+        actions:[['Работать с возвратами','choose:returns'],['Вести переговоры','choose:sales'],['Давать обратную связь','choose:team']]
+      });
+      break;
+    case 'choice': {
+      chat.pending = null;
+      const result = /обратн|фидбек/i.test(text) ? {text:'Начните с курса об обратной связи.', ids:['feedbackCourse']}
+        : searchReply('Найди обучение по теме ' + text);
+      say(result.text,result);
+      break;
+    }
     case 'goal':
       chat.pending = 'goal';
       say('Какой результат вам сейчас важнее: научиться выяснять причину отказа или подобрать ответ на уже известное возражение?', {
@@ -275,12 +344,18 @@ function reply(kind, text, material = state.chat.context) {
       chat.pending = null;
       say(/возражен/.test(text) ? 'Начните с уточнения причины возражения. Затем попробуйте сформулировать ответ с учётом того, что важно клиенту.' : 'Начните с первого модуля программы, затем разберите примеры вопросов в статье.', { ids: ['negotiationProgram', 'followup'] });
       break;
+    case 'summary':
     case 'explain':
     case 'example':
       answerTutor(kind, material);
       break;
     case 'practice':
       chat.attempt = 0;
+      if (feedback.includes(material) || material === 'feedbackCourse') {
+        chat.topic = 'feedback';
+        beginPractice(material);
+        break;
+      }
       if (material === 'inventory') {
         chat.topic = 'inventory';
         beginPractice(material);
@@ -309,7 +384,7 @@ function reply(kind, text, material = state.chat.context) {
       say('Для этой темы у меня пока нет упражнения. Опишите ситуацию с возвратом или отказом клиента.');
       break;
     case 'hint':
-      say(chat.topic === 'inventory' ? 'Сравните фактический остаток с учётным.' : chat.topic === 'client' ? 'Попробуйте задать вопрос, на который клиент сможет ответить своими словами.' : chat.attempt === 1 ? exercise.hint : exercise.nextHint, { title: 'Подсказка' });
+      say(chat.topic === 'feedback' ? 'Сначала назови наблюдаемый факт. Затем объясни его влияние и предложи следующий шаг.' : chat.topic === 'inventory' ? 'Сравните фактический остаток с учётным.' : chat.topic === 'client' ? 'Попробуйте задать вопрос, на который клиент сможет ответить своими словами.' : chat.attempt === 1 ? exercise.hint : exercise.nextHint, { title: 'Подсказка' });
       say(practiceQuestion());
       break;
     case 'feedback': {
@@ -384,8 +459,8 @@ function submit(value, forced) {
   const material = link ?? chat.context;
   const followUp = /а если чека нет/i.test(text) && chat.messages.some(turn => turn.steps || /возврат/i.test(turn.text));
   const linkIntent = link === undefined ? null : /упражнен|потренир/i.test(text) ? 'practice' : 'explain';
-  const kind = forced || linkIntent || (followUp ? 'answer' : intentFor(query, chat.mode, chat.pending));
-  if (['adaptation', 'results', 'explain', 'example', 'practice', 'answer'].includes(kind)) chat.pending = null;
+  const kind = forced || linkIntent || (chat.pending === 'choice' ? 'choice' : followUp ? 'answer' : intentFor(query, chat.mode, chat.pending));
+  if (['adaptation', 'results', 'summary', 'explain', 'example', 'practice', 'answer'].includes(kind)) chat.pending = null;
   user(text);
   state.draft = '';
   if (kind === 'adaptation') {
@@ -409,7 +484,7 @@ app.addEventListener('click', event => {
   if (control.hasAttribute('data-material-preview')) return;
   const [action, detail, option] = control.dataset.action.split(':');
   const message = state.chat?.messages[Number(detail)];
-  if (!state.open && (action === 'entry' || action === 'return')) {
+  if (!state.open && (action === 'entry' || action === 'return' || action === 'ask')) {
     const region = control.closest('.widget-top') ? '.widget-top ' : '';
     state.opener = region + '[data-action="' + control.dataset.action + '"]';
   }
@@ -451,37 +526,71 @@ app.addEventListener('click', event => {
       render({ target: '[data-action="' + action + ':' + detail + '"]' });
       break;
     case 'page': showPage(detail); break;
-    case 'return':
-      state.open = true;
-      updateHistory();
-      render({ target: '#chat-scroll' });
+    case 'filter':
+    case 'layout':
+    case 'sort':
+    case 'tab':
+      if (action === 'filter') state.filtered = !state.filtered;
+      if (action === 'layout') state.list = !state.list;
+      if (action === 'sort') state.sort = !state.sort;
+      if (action === 'tab') state.tab = Number(detail);
+      renderedPage = null;
+      render();
       break;
-    case 'entry':
+    case 'favorite':
+      control.setAttribute('aria-pressed',String(control.getAttribute('aria-pressed') !== 'true'));
+      break;
+    case 'share':
+      navigator.clipboard.writeText(new URL('?screen='+state.page,location.href).href).then(() => {
+        control.title = 'Ссылка скопирована';
+      }).catch(() => { control.title = 'Не удалось скопировать ссылку'; });
+      break;
+    case 'choose':
+      submit(control.textContent.trim(), 'choice');
+      break;
+    case 'ask':
+    case 'return':
+    case 'entry': {
       if (detail === 'new') { openEntry('general'); break; }
       if (detail === 'general' && state.open) {
         document.querySelector('[data-action="close"]').click();
         break;
       }
-      if (state.chat && (detail === 'general' || Object.hasOwn(contextIcons, detail) || detail === 'search')) {
-        state.open = true;
-        updateHistory();
-        render({ target: '#chat-scroll' });
-      } else if (Object.hasOwn(contextIcons, detail)) {
-        openEntry('general');
-      } else if (detail === 'catalog') {
-        openEntry('search', null, state.query);
+      const immediate = action === 'ask' || detail === 'recommend';
+      if (immediate && state.request) break;
+      if (!state.chat) {
+        openEntry('general', null, '', undefined, undefined, immediate);
+        if (!immediate && detail !== 'query') break;
+      }
+      if (action === 'ask') {
+        state.chat.removed = null;
+        enterPage(state.chat, state.page);
+      }
+      state.open = true;
+      updateHistory();
+      if (immediate) {
+        const [text,kind] = detail === 'recommend' ? ['Подбери мне обучение','choose'] : [requests[detail][1],detail];
+        submit(text,kind);
       } else {
-        openEntry(detail === 'search' ? 'search' : 'general');
+        if (detail === 'query') {
+          const suggestion = state.query || 'Найди обязательное обучение';
+          if (state.chat.suggestion !== suggestion || !state.draft) state.draft = suggestion;
+          state.chat.suggestion = suggestion;
+        }
+        render({ focus:true });
       }
       break;
+    }
     case 'mode': openEntry(detail); break;
+    case 'fold':
     case 'close':
+      if (isPlayer(state.page)) state.folded[state.page] = action === 'fold';
       state.chat.scroll = document.querySelector('#chat-scroll').scrollTop;
       state.open = false;
       updateHistory();
       render();
       const opener = state.opener && document.querySelector(state.opener);
-      (opener || document.querySelector('.header-actions button'))?.focus({ preventScroll: true });
+      (action === 'fold' ? app.querySelector('.contents [aria-current]') : opener || app.querySelector('.ai-trigger, .article-actions button'))?.focus({ preventScroll: true });
       break;
     case 'prompt': setDraft(prompts[detail]); break;
     case 'draft': {
@@ -490,7 +599,7 @@ app.addEventListener('click', event => {
       break;
     }
     case 'adapt': submit(adaptationPrompts[detail], 'adaptation'); break;
-    case 'clear-query': state.query = ''; render({ target: '#local-search input' }); break;
+    case 'clear-query': renderedPage = null; state.query = ''; render({ target: '#local-search input' }); break;
     case 'toggle-user': {
       const text = document.getElementById('user-' + detail);
       message.expanded = !message.expanded;
@@ -537,13 +646,18 @@ app.addEventListener('keydown', event => {
     event.preventDefault();
     submit(state.draft);
   }
-  if (event.key === 'Escape' && state.open) document.querySelector('[data-action="close"]').click();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && state.open && !document.querySelector('dialog[open]') && !event.defaultPrevented) document.querySelector('[data-action="close"]').click();
 });
 app.addEventListener('submit', event => {
   event.preventDefault();
   if (event.target.id === 'chat-form') submit(state.draft);
   if (event.target.id === 'local-search') {
-    state.query = new FormData(event.target).get('query');
+    const query = new FormData(event.target).get('query').trim();
+    if (['article','inventory','rules','longArticle'].includes(state.page)) showPage('library');
+    renderedPage = null;
+    state.query = query;
     render({ target: '#local-search input' });
   }
 });
@@ -564,12 +678,13 @@ window.addEventListener('popstate', event => {
       if (event.state.open && !event.state.source) return;
     }
   }
-  if (state.chat && event.state.page !== state.page) enterPage(state.chat, event.state.page);
+  if (state.chat && !blocked(event.state.page) && event.state.page !== state.page) enterPage(state.chat, event.state.page);
   state.page = event.state.page;
   state.source = event.state.source;
-  state.open = Boolean(event.state.open && state.chat);
+  resetCollection(state.page);
+  state.open = Boolean(event.state.open && state.chat && !blocked(state.page));
   if (previous !== scenario) updateHistory();
-  render({ target: state.open ? '#chat-scroll' : undefined });
+  render({focus:state.open});
 });
 
 // Снимок хранится в текущей вкладке и используется только при её обновлении.
@@ -593,9 +708,9 @@ window.addEventListener('pagehide', () => {
   const scroll = document.querySelector('#chat-scroll')?.scrollTop ?? state.chat.scroll;
   const chat = { ...state.chat, scroll, studied: [...state.chat.studied],
     messages: state.chat.messages.filter(message => !message.loading) };
-  const { page, open, source, draft, request } = state;
+  const { page, open, source, draft, request, query, filtered, folded, tab, sort, list } = state;
   try {
-    sessionStorage.setItem(snapshotKey, JSON.stringify({ url: location.href, chat, page, open, source, draft, request }));
+    sessionStorage.setItem(snapshotKey, JSON.stringify({ url: location.href, chat, page, open, source, draft, request, query, filtered, folded, tab, sort, list }));
   } catch (error) {
     console.warn('Не удалось сохранить диалог', error);
   }
@@ -641,7 +756,7 @@ function syncToolbar(id) {
   const owner = getDemoGroup(id);
   const group = owner.hidden ? getDemoGroup('general') : owner;
   sectionField.value = group.id;
-  document.querySelector('#page-control').hidden = group.id !== 'context';
+  document.querySelector('#page-control').hidden = false;
   const options = group.scenarios.map(([key, label]) => new Option(label, key));
   const selected = options.some(option => option.value === id);
   if (!selected) options.unshift(new Option('Выбрать сценарий', ''));
@@ -656,9 +771,15 @@ function startDemo(id) {
   app.scrollTop = 0;
   state.failNext = id === 'retry';
   state.opener = null;
+  state.folded = {};
+  renderedPage = null;
+  state.sort = state.list = false;
   document.querySelector('#announce').textContent = '';
   const [mode, question, context, welcomeGroup] = demos[id];
   if (mode === 'home') {
+    const requested = location.hash.slice(1) || params.get('screen');
+    state.page = screens.includes(requested) ? requested : context || 'home';
+    resetCollection(state.page);
     Object.assign(state, { open: false, source: false, chat: null, request: null, draft: '' });
     updateHistory();
     render();
@@ -666,8 +787,15 @@ function startDemo(id) {
     return;
   }
   if (context) state.page = context;
-  if (id === 'context-history' && params.get('message') === 'long') state.page = 'longArticle';
+  else if (screens.includes(params.get('screen'))) state.page = params.get('screen');
   if (id === 'context-article' && Object.hasOwn(contextIcons, params.get('screen'))) state.page = params.get('screen');
+  if (blocked(state.page)) {
+    Object.assign(state,{open:false,chat:null,request:null});
+    updateHistory();
+    render();
+    return;
+  }
+  if (id === 'context-history' && params.get('message') === 'long') state.page = 'longArticle';
   openEntry(mode, context, contextDraft(id, location.href), welcomeGroup, id);
   if (question) submit(question);
 }
@@ -691,14 +819,16 @@ sectionField.addEventListener('change', () => {
   if (group) openDemo(group.scenarios[0][0]);
 });
 scenarioField.addEventListener('change', () => openDemo(scenarioField.value));
-const pages = ['home', ...Object.keys(contextIcons)];
-pageField.replaceChildren(...pages.map(id => new Option(id === 'home' ? 'Главная · без материала'
-  : materials[id].type + ' · ' + materials[id].title, id)));
+const names = {home:'Главная',track:'Моё обучение',catalog:'Каталог обучения',library:'База знаний'};
+const pages = [...Object.keys(names), ...Object.keys(contextIcons)];
+pageField.replaceChildren(...pages.map(id => new Option(names[id] || materials[id].type + ' · ' + materials[id].title, id)));
 pageField.addEventListener('change', () => showPage(pageField.value));
 syncToolbar(scenario);
 if (restored) {
-  Object.assign(state, { chat: restored.chat, draft: restored.draft, open: restored.open, source: restored.source, page: restored.page });
+  const {chat, draft, open, source, page, query = '', filtered, folded = {}, tab, sort, list} = restored;
+  Object.assign(state, {chat, draft, open: open && !blocked(page), source, page, query, filtered, folded, tab, sort, list});
+  renderedPage = null;
   updateHistory();
-  render();
+  render({focus:state.open});
   if (restored.request) requestReply(restored.request.kind, restored.request.text, restored.request.material);
 } else if (Object.hasOwn(demos, scenario)) startDemo(scenario);
