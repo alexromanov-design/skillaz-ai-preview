@@ -111,7 +111,7 @@ export function adjacentPage(id, page, direction) {
 }
 
 export function entryPage(id, requested) {
-  const linkedPages = ['article','rules','inventory','longArticle','negotiation','negotiationProgram','service','feedbackCourse'];
+  const linkedPages = ['team','article','rules','inventory','longArticle','negotiation','negotiationProgram','service','feedbackCourse'];
   if (id === 'home-icon' && linkedPages.includes(requested)) return requested;
   return scenarioPages(id).includes(requested) ? requested : demos[id][2] || 'home';
 }

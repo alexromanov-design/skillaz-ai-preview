@@ -1,11 +1,13 @@
+import { setupSidebar } from './sidebar.js?v=menu-1';
+import { setupTeam } from './team.js?v=menu-1';
 import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=entries-2';
 import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=entries-1';
 import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
 import { setupSources } from './source-popovers.js?v=entries-1';
-import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=entries-2';
+import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=menu-1';
 import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=entries-1';
-import { panel, shell } from './views.js?v=entries-2';
+import { panel, shell } from './views.js?v=menu-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -33,7 +35,7 @@ if (redirects.has(legacyScenario)) {
 }
 let params = new URLSearchParams(location.search);
 const searchLatency = new Map([['fast', 250], ['slow', 2500]]).get(params.get('speed')) ?? 720;
-const screens = ['home', 'adaptation', 'track', 'catalog', 'library', ...Object.keys(materials).filter(key => key !== 'followup')];
+const screens = ['home', 'team', 'adaptation', 'track', 'catalog', 'library', ...Object.keys(materials).filter(key => key !== 'followup')];
 const requestedPage = location.hash.slice(1) || params.get('screen');
 const previewFile = isKnowledgeFile(requestedPage) ? requestedPage : null;
 const initialPage = previewFile ? 'library' : params.get('screen');
@@ -46,6 +48,8 @@ const state = {
 };
 
 setupSources(app);
+setupSidebar(app, () => state.page);
+setupTeam(app);
 
 let scrollObserver, disposeScrollbar, disposeComposer;
 function attachScrollButton(conversation) {
@@ -104,7 +108,6 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
   const previousScroll = resetChat ? 0 : previousConversation?.scrollTop ?? state.chat?.scroll ?? 0;
   const samePage = renderedPage === state.page;
   const previousGroups = samePage && focus && !resetChat ? Array.from(app.querySelectorAll('.prompt-group'), group => group.open) : [];
-  const menuQuery = app.querySelector('.menu-search input')?.value ?? '';
   const reveal = new Set();
   if (state.open) {
     for (const message of state.chat.messages) {
@@ -128,11 +131,14 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
   } else {
     const oldRail = samePage && app.querySelector('.contents, .rail-tab');
     const oldHeight = oldRail?.offsetHeight;
+    const menu = samePage && app.querySelector('.sidebar');
     app.innerHTML = shell(state.page, {
+      slim:app.classList.contains('slim'),
       fromList: state.originList?.page, catalog: state.catalog, folded: state.folded[state.page], filtered: state.filtered, tab: state.tab, sort: state.sort, list: state.list,
       unassigned: params.get('scenario') === 'entry-empty' && state.page === 'track',
       panel: chatPanel, query: state.query, source: state.source, hasChat: Boolean(state.chat)
     });
+    if (menu) app.querySelector('.sidebar').replaceWith(menu);
     const rail = app.querySelector('.contents, .rail-tab');
     if (oldHeight && rail && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       rail.animate([{height: oldHeight+'px'}, {height: rail.offsetHeight+'px'}], {duration:260,easing:'ease-out'});
@@ -145,11 +151,6 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
   app.querySelectorAll('.prompt-group').forEach((group, index) => {
     if (previousGroups.length) group.open = previousGroups[index];
   });
-  const menuField = app.querySelector('.menu-search input');
-  if (menuField && menuQuery) {
-    menuField.value = menuQuery;
-    menuField.dispatchEvent(new Event('input', { bubbles: true }));
-  }
   const conversation = document.querySelector('#chat-scroll');
   if (conversation) {
     disposeComposer = setupComposer(conversation, state.draft);
@@ -701,13 +702,6 @@ app.addEventListener('input', event => {
     searchTimer = setTimeout(() => {
       if (field.isConnected && document.activeElement === field) field.form.requestSubmit();
     }, 350);
-    return;
-  }
-  if (event.target.matches('.menu-search input')) {
-    const query = event.target.value.trim().toLowerCase();
-    for (const entry of app.querySelectorAll('.menu-entry')) {
-      entry.hidden = !entry.textContent.toLowerCase().includes(query);
-    }
     return;
   }
   if (event.target.id !== 'composer-input') return;

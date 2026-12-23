@@ -1,3 +1,5 @@
+import { desktopMenu } from './sidebar.js?v=menu-1';
+import { teamPage } from './team.js?v=menu-1';
 import { contextIcons } from './context.js?v=entries-1';
 import { documents, excerpt, sourceUrl } from './source-viewer.js?v=entries-1';
 import { adaptationPrompts, materials, prompts } from './model.js?v=entries-1';
@@ -16,25 +18,6 @@ const nav = [
 function navigation(page) {
   const active = ['article', 'pdf'].includes(page) ? 'library' : page;
   return nav.map(([key, glyph, label]) => `<button class="nav-item" data-action="page:${key}" ${key === active ? 'aria-current="page"' : ''}>${icon(glyph)}${label}</button>`).join('');
-}
-
-const desktopSections = [
-  ['team', 'Моя команда'], ['company', 'Моя компания'], ['requests', 'Заявки и запросы'],
-  ['performance', 'Эффективность'], ['learning', 'Обучение'], ['career', 'Карьера'],
-  ['mentorship', 'Наставничество'], ['rating', 'Оценка'], ['other', 'Другое'], ['external', 'Внешние ссылки']
-];
-
-function desktopMenu(page) {
-  return `<div class="menu-search">${icon('ds-search')}<input type="search" aria-label="Поиск по меню" placeholder="Поиск по меню">${icon('menu-collapse', 'collapse-mark')}</div>
-    <nav class="desktop-nav" aria-label="Разделы LMS">${desktopSections.map(([key, title], index) => {
-      const row = `${icon('menu-' + key)}<span>${title}</span>${index ? '<span class="chev" aria-hidden="true"></span>' : ''}`;
-      if (key === 'learning' || key === 'other') {
-        const links = key === 'learning' ? nav.filter(([id]) => id === 'track' || id === 'catalog') : nav.filter(([id]) => id === 'library');
-        const open = links.some(([id]) => id === page || (id === 'library' && isKnowledge(page)));
-        return `<details class="menu-entry" ${open ? 'open' : ''}><summary class="menu-item">${row}</summary><div class="menu-items">${links.map(([id, glyph, label]) => button(label, 'page:' + id, { glyph, small: true, variant: 'tertiary' })).join('')}</div></details>`;
-      }
-      return `<div class="menu-item menu-entry">${row}</div>`;
-    }).join('')}</nav><div class="menu-support menu-item">${icon('menu-support')}Поддержка</div>`;
 }
 
 function home() {
@@ -177,14 +160,13 @@ export function shell(page, options) {
   if (isPlayer(page)) return player(page, options);
   const showReturn = source && hasChat && !panel;
   let body = page === 'adaptation' ? adaptationPage() : home();
+  if (page === 'team') body = teamPage();
   if (['catalog', 'track'].includes(page)) body = collection(page, options);
   if (isKnowledge(page)) body = knowledge(page, options);
   if (['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = course(page, options.fromList);
   if (materials[page] && !isKnowledge(page) && !['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = reader(page, source, options.fromList);
   return `<div class="layout ${panel ? 'panel-open' : ''}">
-    <aside class="sidebar" aria-label="Навигация LMS"><button class="brand" data-action="page:home" aria-label="Skillaz — главная"><img src="assets/logo.svg" alt="Skillaz"></button>
-      ${desktopMenu(page)}
-    </aside>
+    ${desktopMenu(page, options.slim)}
     <div class="work">
       <header class="topbar">
         <button class="brand mobile-brand" data-action="page:home" aria-label="Skillaz — главная"><img src="assets/mobile-mark.svg" alt=""><img src="assets/mobile-logo.svg" alt=""></button>
