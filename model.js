@@ -3,13 +3,34 @@ import { isReturnsMaterialExample } from './search-query.js';
 const returnsPath = ['Возвраты в магазине', 'Оформление возврата'];
 const knowledgePath = ['База знаний', 'Продажи и касса'];
 
+const teamCourse = 'Эффективная обратная связь в команде: как давать и принимать фидбек';
+const element = (type, title, description, path = [teamCourse]) => ({ type, title, description, path, icon: 'ds-article', open: 'Открыть' });
 export const materials = {
+  feedbackCourse: { type:'Онлайн-курс', icon:'ds-course', title:teamCourse, description:'Научись обсуждать результаты работы, давать обратную связь и договариваться с коллегами.', open:'Открыть курс' },
+  service: { type:'Программа курсов', icon:'ds-element-book', title:'Работа с клиентами в магазине', description:'Как вести диалог с покупателем и оформлять возвраты.', open:'Открыть программу' },
+  overview: element('Видео','Как проходит возврат в магазине','От обращения покупателя до выдачи чека возврата.',returnsPath),
+  details: element('Статья курса','Что уточнить у покупателя перед возвратом','Уточните дату покупки, товары в чеке, сумму и способ оплаты. По этим данным найдите операцию в журнале продаж.',returnsPath),
+  compareTest: element('Тест','Какие данные сверить перед возвратом','Выберите один вариант ответа.',returnsPath),
+  missing: element('Статья курса','Что делать, если покупку найти не удалось','Уточните примерную дату и сумму покупки. Если повторная проверка не дала результата, позовите старшего кассира.',returnsPath),
+  explainTask: element('Задание','Объясните покупателю, как вернуть товар без чека','Составьте ответ покупателю.',returnsPath),
+  finalTest: element('Тест','Итоговый тест по оформлению возвратов','Выберите один вариант ответа.',returnsPath),
+  intro: element('Видео','О курсе','Разберём рабочие ситуации и научимся давать полезную обратную связь.'),
+  quiz: element('Тест','Мини-тест по базовым понятиям','Выбери один вариант ответа.'),
+  sbi: element('Статья курса','Situation → Behavior → Impact','Опиши ситуацию, конкретное действие и его влияние. Спроси, как коллега видит ситуацию.'),
+  task: element('Задание','Практика: сформулировать фидбек','Подготовь обратную связь по итогам встречи с коллегой.'),
+  sbiQuiz: element('Тест','Тест: модель SBI','Выбери один вариант ответа.'),
+  criticism: element('Видео','Как принимать критику','Попроси привести конкретный пример и уточни, какой результат ожидал собеседник.'),
+  mistakes: element('Статья курса','Частые ошибки в фидбеке','Избегай обобщений. Вместо «Ты всегда опаздываешь» укажи время и дату конкретной встречи.'),
+  roleplay: element('Задание','Ролевая практика: 1:1','Подготовь план встречи с сотрудником.'),
+  recap: element('Статья курса','Памятка для разговора','Подготовь факты, уточни точку зрения коллеги и договорись о следующем шаге.'),
+  final: element('Опрос','Итоги курса','Какие приёмы ты будешь использовать на работе?'),
+  feedback: { type: 'Статья курса', title: 'Типы фидбека в работе', icon: 'ds-article', path: ['Эффективная обратная связь в команде'], description: 'Как поддержать коллегу, скорректировать действие и договориться о следующем шаге.', open: 'Открыть статью' },
   inventory: { type: 'Статья базы знаний', title: 'Как провести инвентаризацию в магазине', icon: 'ds-article', path: ['Склад', 'Инструкции'], description: 'Создайте ведомость, пересчитайте товары и сверьте фактические остатки с учётными. Передайте список расхождений руководителю смены.' },
   longArticle: { type: 'Статья базы знаний', title: 'Возврат товара без кассового чека при оплате банковской картой', icon: 'context-article', path: knowledgePath },
   training: { type: 'Тренинг', title: 'Оформление возврата', icon: 'context-training', path: returnsPath, description: 'Практическое занятие по работе на кассе.' },
-  test: { type: 'Тест', title: 'Правила возврата', icon: 'context-test', path: returnsPath, description: 'Проверка знаний по оформлению возвратов.' },
-  survey: { type: 'Опрос', title: 'Как прошла тренировка', icon: 'context-survey', path: returnsPath, description: 'Обратная связь о тренировке.' },
-  assignment: { type: 'Задание', title: 'Разберите обращение клиента', icon: 'context-assignment', path: returnsPath, description: 'Разберите пример возврата покупки без чека.' },
+  test: { type: 'Тест', title: 'С чего начать возврат на кассе', icon: 'context-test', path: returnsPath, description: 'Проверка знаний по оформлению возвратов.' },
+  survey: { type: 'Опрос', title: 'Какие ситуации на кассе остались непонятными?', icon: 'context-survey', path: returnsPath, description: 'Обратная связь о тренировке.' },
+  assignment: { type: 'Задание', title: 'Найдите нужную покупку среди похожих операций', icon: 'context-assignment', path: returnsPath, description: 'Разберите пример возврата покупки без чека.' },
   negotiation: { type: 'Онлайн-курс', icon: 'ds-course', title: 'Основы переговоров с клиентами', description: 'Как подготовиться к встрече, узнать потребности клиента и договориться о следующем шаге.', open: 'Открыть курс' },
   negotiationProgram: { type: 'Программа курсов', icon: 'ds-element-book', title: 'Эффективные переговоры и работа с возражениями', description: 'От первого разговора до разбора сомнений клиента и согласования условий.', open: 'Открыть программу' },
   returnsMemo: { type: 'Файл курса', icon: 'ds-element-file', title: 'Памятка по возвратам.pdf', path: returnsPath, open: 'Открыть файл' },
@@ -133,6 +154,10 @@ export function intentFor(input, mode, pending) {
   if (/^(найди|покажи|собери).*?(инвентаризац|возврат|переговор)/.test(text)) return 'results';
   if (/адаптаци/.test(text)) return 'adaptation';
   if (/^(объясни|поясни)/.test(text)) return 'explain';
+  if (/^перескажи/.test(text)) return 'summary';
+  if (/^приведи пример/.test(text)) return 'example';
+  if (/^подбери мне обучение/.test(text)) return 'choose';
+  if (/обязательное обучение/.test(text)) return 'results';
   if (/^дай упражнение/.test(text)) return 'practice';
   if (pending === 'goal') return 'recommend';
   if (/подсказ/.test(text) && pending === 'exercise') return 'hint';
@@ -153,6 +178,8 @@ export function intentFor(input, mode, pending) {
 }
 
 export function feedbackFor(text, attempt, topic = 'returns') {
+  if (topic === 'feedback' && attempt > 1) return 'Назови конкретный эпизод и его эффект. Например, «Сегодня на встрече ты дважды перебил меня и я не успел рассказать о рисках. Давай договоримся оставлять время для вопросов в конце». ';
+  if (topic === 'feedback') return 'Сверь ответ с примером. «Вчера в отчёте не было итогов, поэтому мы пересчитывали их на встрече. Давай в следующий раз добавим строку с суммой». Здесь есть факт, последствие и следующий шаг.';
   if (topic === 'inventory') return 'Сверьте свой ответ с инструкцией. Фактический остаток — 10 коробок. Расхождение в 2 коробки нужно зафиксировать и передать руководителю смены.';
   if (topic === 'client') {
     return /спрошу|вопрос|уточн|причин/.test(text.toLowerCase())
@@ -196,7 +223,7 @@ export function answerSources(scenario) {
 export function loadingStatus(kind, chat, text = '') {
   const status = (text, glyph) => ({ role: 'assistant', loading: true, text, glyph });
   const thinking = status('Думаю');
-  const readable = ['lesson', 'article', 'pdf', 'coursefile', 'kbfile', 'rules', 'longArticle', 'inventory', 'returnsMemo'].includes(chat.context);
+  const readable = ['feedback', 'lesson', 'article', 'pdf', 'coursefile', 'kbfile', 'rules', 'longArticle', 'inventory', 'returnsMemo'].includes(chat.context);
   const learningFilter = kind === 'refinement' && text === 'learning';
   if (learningFilter || (['results', 'empty', 'errorDemo'].includes(kind) && isTrainingSearch(text))) {
     return status('Ищу обучение', 'ds-search');
@@ -213,6 +240,7 @@ export function loadingStatus(kind, chat, text = '') {
     case 'errorDemo':
     case 'empty':
       return status('Ищу материалы', 'ds-search');
+    case 'summary':
     case 'explain':
       return readable && !chat.studied.has(chat.context) ? status('Изучаю материал', 'ds-element-book') : thinking;
     case 'example':

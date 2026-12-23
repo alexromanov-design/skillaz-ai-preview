@@ -1,4 +1,4 @@
-import { materials } from './model.js?v=context-2';
+import { materials } from './model.js?v=entries-1';
 
 const date = ['Поиск покупки', 'Уточните дату покупки у клиента.', 'Если точная дата неизвестна, спросите, в какие дни покупатель мог быть в магазине.'];
 const search = ['Журнал продаж', 'Откройте журнал продаж и найдите операции за указанную покупателем дату.', 'В фильтрах укажите магазин и сумму покупки.'];
@@ -8,19 +8,28 @@ const register = ['Работа на кассе', 'Для оформления �
 const total = ['Сумма возврата', 'Отметьте возвращаемые товары и проверьте количество.', 'Сверьте итоговую сумму с ценой в чеке с учётом скидок.'];
 
 export const documents = {
+  feedback: { pages: [[
+    ['Три типа обратной связи', 'Поддерживающая помогает закрепить удачное действие. Корректирующая показывает, что стоит изменить. Развивающая помогает выбрать следующий шаг.'],
+    ['От наблюдения к договорённости', 'Назови ситуацию, действие и его эффект. Спроси, как коллега видит ситуацию, и договорись о следующем шаге.']
+  ]] },
   inventory: { pages: [[['Порядок действий', materials.inventory.description]]] },
   longArticle: { pages: [[date, search, compare, verify]] },
   rules: { pages: [[register, search, verify, total]] },
   returnsMemo: { size: '18 КБ', pages: [[date], [search], [compare], [verify], [register], [total]], page: 1, download: 'coursefile' },
   lesson: { pages: [[date, search, compare, verify]], quote: search[1] },
-  article: { pages: [[register, compare, verify, total]], quote: register[1] },
+  article: { pages: [[
+    ['Найдите покупку','Откройте журнал продаж и найдите чек. Если покупатель не сохранил его, уточните дату покупки и сумму. Проверьте, что нашли нужную операцию.'],
+    ['Выберите товары','Откройте покупку и нажмите «Возврат». Отметьте только те позиции, которые покупатель хочет вернуть. Для каждой позиции проверьте количество.'],
+    ['Проверьте сумму','Сравните итог на экране с суммой по выбранным позициям. Убедитесь, что учтены скидки и уже оформленные возвраты.'],
+    ['Завершите операцию','Проверьте способ возврата, подтвердите операцию на кассе и передайте покупателю чек возврата.']
+  ]], quote: 'Откройте журнал продаж и найдите чек. Если покупатель не сохранил его, уточните дату покупки и сумму. Проверьте, что нашли нужную операцию.' },
   kbfile: { size: '16 КБ', pages: [[register], [date], [search], [verify]], page: 2, quote: date[1] },
   pdf: { size: '18 КБ', pages: [[register], [date], [search], [compare], [verify], [total]], page: 4, quote: compare[1] },
   coursefile: { size: '18 КБ', pages: [[date], [search], [compare], [verify], [register], [total]], page: 4, quote: verify[1] }
 };
 
 export function excerpt(id, step) {
-  return id === 'lesson' && step === 2 ? verify[2] : documents[id].quote;
+  return id === 'lesson' && step === 2 ? verify[2] : documents[id].quote || documents[id].pages[0][0][1];
 }
 
 export function sourceUrl(id, step) {
@@ -35,7 +44,7 @@ export function sourceBody(id, step) {
   const { pages, page } = documents[id];
   const text = line => step !== null && line === excerpt(id, step) ? '<mark>' + line + '</mark>' : line;
   return pages.map((sections, i) => `<article>
-    <small>${id === 'inventory' ? 'Склад' : 'Продажи и касса'} · ${page ? 'стр. ' + (i + 1) + ' из ' + pages.length : materials[id].type}</small>
+    <small>${id === 'feedback' ? item.path[0] : id === 'inventory' ? 'Склад' : 'Продажи и касса'} · ${page ? 'стр. ' + (i + 1) + ' из ' + pages.length : materials[id].type}</small>
     <h2>${materials[id].title.replace(/\.pdf$/i, '')}</h2>
     ${sections.map(([title, ...lines]) => '<h3>' + title + '</h3>' +
       lines.map(line => '<p>' + text(line) + '</p>').join('')).join('')}

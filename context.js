@@ -1,7 +1,8 @@
-import { materials, returnsSearchReply, exercise } from './model.js?v=context-2';
+import { materials, returnsSearchReply, exercise } from './model.js?v=entries-1';
 
 export const contextIcons = {
-  course: 'course', program: 'program', article: 'article', coursefile: 'file',
+  details: 'article', missing: 'article', feedbackCourse: 'course', service: 'program', sbi: 'article', mistakes: 'article', recap: 'article',
+  feedback: 'article', course: 'course', program: 'program', article: 'article', coursefile: 'file',
   video: 'video', audio: 'audio', scorm: 'scorm', lesson: 'article', webinar: 'webinar',
   training: 'training', test: 'test', survey: 'survey', assignment: 'assignment',
   inventory: 'article', kbfile: 'file', rules: 'article', pdf: 'file', returnsMemo: 'file',
@@ -10,7 +11,7 @@ export const contextIcons = {
 
 export function enterPage(chat, page) {
   chat.pageMaterial = Object.hasOwn(contextIcons, page) ? page : null;
-  chat.welcomeGroup = chat.pageMaterial ? 'tutor' : chat.hasAdaptation ? 'adaptation' : '';
+  chat.welcomeGroup = chat.pageMaterial ? 'tutor' : ['track', 'catalog', 'library'].includes(page) ? 'search' : '';
   if (!chat.pageMaterial || page === chat.removed) return;
   chat.removed = null;
   chat.context = page;
