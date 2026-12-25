@@ -38,14 +38,14 @@ test('В истории сохраняется каждый выбор, подп
   assert.deepEqual(chat.messages.filter(m => m.role === 'user').map(m => m.context), ['course','course','article',null,'article']);
   const output = html(chat);
   assert.equal(output.match(/class="context-reference"/g).length, 3);
-  assert.match(output, /href="\?screen=course" target="_blank" rel="noopener"/);
+  assert.match(output, /href="index\.html\?screen=course" target="_blank" rel="noopener"/);
   assert.ok(output.includes('&lt;текст&gt;'));
 });
 test('Недоступная подпись сохраняет иконку, без названия и перехода', () => {
   const chat = session();
   contextExamples['context-unavailable'](chat);
   assert.match(html(chat), /context-course.svg.*Материал недоступен/);
-  assert.doesNotMatch(html(chat), /Возвраты в магазине|href="\?screen=course"/);
+  assert.doesNotMatch(html(chat), /Возвраты в магазине|href="index\.html\?screen=course"/);
 });
 test('Локальные ссылки на материалы проверяются по адресу и каталогу', () => {
   const base = 'https://example.org/skillaz-ai-preview/';
@@ -77,17 +77,29 @@ test('Запросы на другую тему прерывают упражн�
   assert.equal(route('Дай подсказку'), 'hint');
   assert.equal(route('Сначала я найду покупку на кассе'), 'feedback');
 });
-test('Чип открывает материал, удаление доступно отдельной кнопкой', () => {
-  const chat = session();
-  enterPage(chat, 'article');
-  const output = html(chat);
-  assert.match(output, /class="open-context"[^>]+data-material-preview/);
-  assert.match(output, /<\/button><button type="button" class="remove-context"/);
-  assert.doesNotMatch(html({ ...chat, pending: 'exercise' }), /composer-actions/);
+test('Чип и подпись в истории открывают страницу или файл базы знаний', () => {
+  for (const id of Object.keys(contextIcons)) {
+    const chat = session();
+    enterPage(chat, id);
+    chat.messages.push(userTurn(chat, 'Вопрос'));
+    const output = html(chat);
+    for (const cls of ['context-reference', 'open-context']) {
+      const link = output.match(new RegExp('<a class="' + cls + '"[^>]*>'))?.[0];
+      assert.ok(link, id + ' ' + cls);
+      if (['kbfile', 'pdf'].includes(id)) {
+        assert.ok(link.includes('data-material-preview="' + id + '"'));
+      } else {
+        assert.ok(link.includes('href="index.html?screen=' + id + '" target="_blank" rel="noopener"'), id);
+        assert.doesNotMatch(link, /data-material-preview/);
+      }
+    }
+    assert.match(output, /<button type="button" class="remove-context"/);
+    assert.doesNotMatch(html({ ...chat, pending: 'exercise' }), /composer-actions/);
+  }
 });
-test('Карточки открываются через просмотр материала, без привязки к источнику', () => {
+test('Карточки короткой выдачи ведут на страницы с начала материала', () => {
   const chat = session();
   contextExamples['context-search'](chat);
-  assert.equal(html(chat).match(/data-material-preview/g)?.length, 3);
-  assert.doesNotMatch(html(chat), /#fragment/);
+  assert.equal(html(chat).match(/class="material-card /g)?.length, 3);
+  assert.doesNotMatch(html(chat), /data-material-preview|#fragment|#source-fragment/);
 });

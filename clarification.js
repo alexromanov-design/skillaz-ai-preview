@@ -1,6 +1,7 @@
-import { panel } from './views.js';
+import { setupSources } from './source-popovers.js?v=routes-1';
+import { panel } from './views.js?v=routes-1';
 import { answer } from './clarification-answer.js';
-import { returnsSearchReply } from './model.js?v=entries-1';
+import { returnsSearchReply } from './model.js?v=routes-1';
 import { attachScrollbar } from './chat-scrollbar.js';
 
 const scenarios = [
@@ -13,6 +14,7 @@ const scenarios = [
 ];
 const nav = document.querySelector('nav');
 const preview = document.querySelector('#preview');
+setupSources(preview);
 const choices = returnsSearchReply().clarification;
 const user = text => ({ role: 'user', text });
 const bot = data => ({ role: 'assistant', ...data });
@@ -27,11 +29,6 @@ function draw(draft = '', animate = false) {
   const reveal = new Set(animate ? [messages.at(-1)] : []);
   preview.innerHTML = panel({ messages }, { draft, reveal });
   preview.querySelectorAll('.turn-actions').forEach(row => row.className = 'prompt-chips');
-  preview.querySelectorAll('a[data-action^="source:"]').forEach(link => {
-    link.href = 'index.html' + link.getAttribute('href');
-    link.target = '_blank';
-    link.rel = 'noopener';
-  });
   const scroll = preview.querySelector('#chat-scroll');
   const field = preview.querySelector('textarea');
   function resize() {

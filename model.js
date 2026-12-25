@@ -46,7 +46,7 @@ export const materials = {
   program: { type: 'Программа', icon: 'ds-element-book', title: 'Работа с возвратами', description: 'Программа помогает освоить порядок приёма и оформления возвратов.', open: 'Открыть программу' },
   webinar: { type: 'Вебинар', icon: 'result-webinar', title: 'Сложные случаи на кассе', path: returnsPath, description: 'Один из кейсов — возврат онлайн-заказа в магазине', open: 'Открыть вебинар' },
   audio: { type: 'Аудио', icon: 'result-audio', title: 'Разговор с покупателем в спорной ситуации', path: returnsPath, description: 'Пример разговора с покупателем, который просит вернуть товар', open: 'Открыть аудио' },
-  followup: { type: 'Статья курса', icon: 'ds-article', title: 'Уточняющие вопросы', path: ['Диалог с клиентом', 'Разговор после отказа'], description: 'После первого модуля попробуйте подобрать вопрос под причину отказа.', open: 'Открыть курс', destination: 'negotiation' }
+  followup: { type: 'Статья курса', icon: 'ds-article', title: 'Уточняющие вопросы', path: ['Диалог с клиентом', 'Разговор после отказа'], description: 'После первого модуля попробуйте подобрать вопрос под причину отказа.', open: 'Открыть статью' }
 };
 
 const returnsResults = ['article', 'coursefile', 'course', 'program', 'video', 'kbfile', 'scorm', 'lesson', 'webinar', 'audio'];

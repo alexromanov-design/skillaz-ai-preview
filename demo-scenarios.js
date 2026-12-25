@@ -1,4 +1,4 @@
-import { adaptationPrompts, prompts } from './model.js?v=entries-1';
+import { adaptationPrompts, prompts } from './model.js?v=routes-1';
 
 export const demoGroups = [
   {
@@ -53,7 +53,7 @@ export const demoGroups = [
   },
   {
     id: 'tutor',
-    label: 'ИИ-тьютор',
+    label: 'Tutor',
     scenarios: [
       ['tutor-start', 'Старт', 'general', '', null, 'tutor'],
       ['explain', 'Объяснение материала', 'tutor', 'Объясни проще', 'lesson'],

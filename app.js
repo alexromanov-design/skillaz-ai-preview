@@ -1,13 +1,13 @@
-import { setupSidebar } from './sidebar.js?v=menu-1';
+import { setupSidebar } from './sidebar.js?v=routes-1';
 import { setupTeam } from './team.js?v=menu-1';
-import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=entries-2';
-import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=entries-1';
+import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=routes-1';
+import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=routes-1';
 import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
-import { setupSources } from './source-popovers.js?v=entries-1';
-import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=menu-1';
-import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=entries-1';
-import { panel, shell } from './views.js?v=menu-1';
+import { setupSources } from './source-popovers.js?v=routes-1';
+import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=routes-1';
+import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=routes-1';
+import { panel, shell } from './views.js?v=routes-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -35,7 +35,7 @@ if (redirects.has(legacyScenario)) {
 }
 let params = new URLSearchParams(location.search);
 const searchLatency = new Map([['fast', 250], ['slow', 2500]]).get(params.get('speed')) ?? 720;
-const screens = ['home', 'team', 'adaptation', 'track', 'catalog', 'library', ...Object.keys(materials).filter(key => key !== 'followup')];
+const screens = ['home', 'team', 'adaptation', 'track', 'catalog', 'library', ...Object.keys(materials)];
 const requestedPage = location.hash.slice(1) || params.get('screen');
 const previewFile = isKnowledgeFile(requestedPage) ? requestedPage : null;
 const initialPage = previewFile ? 'library' : params.get('screen');
@@ -146,6 +146,9 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
     const nav = app.querySelector('.contents nav');
     const active = nav?.querySelector('[aria-current]');
     if (active) nav.scrollTop = Math.max(0, active.offsetTop - nav.clientHeight / 2);
+    if (state.source && !samePage) {
+      app.querySelector('mark')?.scrollIntoView({ block: 'center' });
+    }
     renderedPage = state.page;
   }
   app.querySelectorAll('.prompt-group').forEach((group, index) => {
@@ -169,7 +172,7 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
 
 function updateHistory(push = false) {
   const url = new URL(location.href);
-  url.hash = state.page === 'home' ? '' : state.page;
+  url.hash = state.source || (state.page === 'home' ? '' : state.page);
   if (push) url.searchParams.set('screen',state.page);
   history[push ? 'pushState' : 'replaceState']({ page: state.page, source: state.source, open: state.open }, '', url);
 }
@@ -800,7 +803,7 @@ window.addEventListener('pagehide', () => {
 
 const hashPage = location.hash.slice(1);
 if (!previewFile && screens.includes(hashPage)) state.page = hashPage;
-if (hashPage === 'source-fragment' && materials[state.page]) state.source = true;
+if (['source-fragment','source-missing'].includes(hashPage) && materials[state.page]) state.source = hashPage;
 updateHistory();
 render();
 

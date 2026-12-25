@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Появление текста ответа · Skillaz AI</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=routes-1">
   <link rel="stylesheet" href="source-viewer.css">
   <style>
     main { max-width: 1152px; padding: 32px 24px; margin: auto; }
@@ -108,9 +108,9 @@
     </div>
   </main>
   <script type="module">
-    import { panel } from './views.js?v=sources-1';
-    import { answerSources, returnsSearchReply } from './model.js?v=entries-1';
-    import { setupSources } from './source-popovers.js?v=sources-1';
+    import { panel } from './views.js?v=routes-1';
+    import { answerSources, returnsSearchReply } from './model.js?v=routes-1';
+    import { setupSources } from './source-popovers.js?v=routes-1';
     const preview = document.querySelector('#preview');
     const toggle = document.createElement('button');
     toggle.className = 'button gray small square';
@@ -218,11 +218,6 @@ const total = words.length
       preview.querySelector('.assistant-header').append(toggle);
       if (restoreFocus) toggle.focus({ preventScroll: true });
       preview.querySelectorAll('.message-actions [data-action], form').forEach(el => el.inert = true);
-      preview.querySelectorAll('a').forEach(link => {
-        link.href = './index.html' + link.search + link.hash;
-        link.target = '_blank';
-        link.rel = 'noopener';
-      });
       const scroll = preview.querySelector('.chat-scroll');
       if (refinement) scroll.scrollTop = scroll.scrollHeight;
       const count = text.match(/\S+/g).length;

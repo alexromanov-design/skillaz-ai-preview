@@ -1,4 +1,4 @@
-import { openSource } from './source-viewer.js?v=entries-1';
+import { openSource } from './source-viewer.js?v=routes-1';
 
 const gutter = 12;
 const gap = 4;
@@ -71,12 +71,18 @@ export function setupSources(app) {
   }
   app.addEventListener('click', event => {
     const link = event.target.closest('[data-material-preview]');
-    if (!link || event.button || (link.href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey))) return;
+    if (!link) {
+      if (event.target.closest('a.source-row, a.citation')) closeFloating();
+      return;
+    }
+    if (event.button || (link.href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey))) return;
     event.preventDefault();
     const trigger = link.closest('.source-popover')?.previousElementSibling || link;
     closeFloating();
     restoring = true;
-    openSource(link, trigger).addEventListener('close', () => { restoring = false; });
+    const dialog = openSource(link, trigger);
+    if (dialog) dialog.addEventListener('close', () => { restoring = false; });
+    else restoring = false;
   });
   app.addEventListener('scroll', event => {
     if (event.target.id === 'chat-scroll') closeFloating();

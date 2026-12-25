@@ -1,11 +1,11 @@
-import { desktopMenu } from './sidebar.js?v=menu-1';
+import { desktopMenu } from './sidebar.js?v=routes-1';
 import { teamPage } from './team.js?v=menu-1';
-import { contextIcons } from './context.js?v=entries-1';
-import { documents, excerpt, sourceUrl } from './source-viewer.js?v=entries-1';
-import { adaptationPrompts, materials, prompts } from './model.js?v=entries-1';
+import { contextIcons } from './context.js?v=routes-1';
+import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile, sourceBody } from './source-viewer.js?v=routes-1';
+import { adaptationPrompts, materials, prompts } from './model.js?v=routes-1';
 
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=entries-2';
+import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=routes-1';
 export { icon, button, escape };
 
 const nav = [
@@ -135,7 +135,8 @@ function reader(page, source, fromList) {
   }
   const activity = page === 'training';
   const coursePage = activity || ['returnsMemo', 'coursefile', 'webinar', 'audio'].includes(page);
-  const pdf = ['returnsMemo', 'pdf', 'coursefile', 'kbfile'].includes(page);
+  const file = documents[page]?.page && !isKnowledgeFile(page);
+  const download = documents[page]?.download || page;
   return `<div class="page-content detail">
     <div>${button(coursePage ? 'Назад к курсу' : 'Назад к базе знаний', coursePage ? 'page:course' : 'page:library', { variant: 'tertiary', glyph: 'ds-arrow-left' })}</div>
     <div class="section-header">
@@ -144,13 +145,11 @@ function reader(page, source, fromList) {
     <div class="reading">
       <h1>${material.title}</h1>
       <p class="meta reading-meta">${material.type}</p>
-      ${pdf && !source ? `<div class="pdf-intro"><p class="meta">Страница 1</p><h2>${escape(material.title)}</h2><p>Порядок оформления возвратов и поиска операций на кассе.</p></div>` : ''}
-      ${activity ? `<p>${escape(material.description)}</p>` : ['webinar','audio'].includes(page) ? `<div class="video-placeholder">${icon('ds-play')}<span>${material.title}</span></div><p>${material.description}</p>` : `
-        <p>Для проверки возврата найдите запись о покупке в кассе.</p>
-        <section class="source-fragment ${source ? 'highlight' : ''}" id="source-fragment">
-          ${pdf ? `<p class="meta">Страница ${page === 'kbfile' ? '2' : '4'}</p>` : ''}<h2>Поиск операции</h2>${documents[page]?.quote ? `<p>${escape(excerpt(page))}</p>` : ''}
-          <ol><li>Уточните дату покупки.</li><li>Найдите операцию в кассе. Если есть несколько совпадений, сверьте сумму или товар.</li><li>Если покупку найти не удалось, обратитесь к старшему кассиру.</li></ol>
-        </section>`}
+      ${file ? `
+        <a class="button secondary" href="assets/${download}.pdf" download="${escape(material.title)}">${icon('ds-download')}Скачать файл</a>
+        <div class="course-document">${sourceBody(page, source ? undefined : null)}</div>`
+        : `${['webinar','audio'].includes(page) ? `<div class="video-placeholder">${icon('ds-play')}<span>${material.title}</span></div>` : ''}
+        <p>${escape(material.description)}</p>`}
     </div>
   </div>`;
 }
@@ -198,6 +197,13 @@ const materialNotes = {
   webinar: materials.webinar.description, audio: materials.audio.description
 };
 
+function materialLink(id, href = materialUrl(id)) {
+  const behavior = isKnowledgeFile(id)
+    ? `data-material-preview="${id}"`
+    : 'target="_blank" rel="noopener"';
+  return `href="${escape(href)}" ${behavior}`;
+}
+
 function resultCard(id, compact, sourceLabel, materialExample, revealIndex = null, note) {
   const item = materials[id];
   const cover = materialCovers[id];
@@ -214,7 +220,7 @@ function resultCard(id, compact, sourceLabel, materialExample, revealIndex = nul
     : item.fragment || item.description);
   const glyph = materialGlyphs[id];
   return `<article class="result"${revealIndex === null ? '' : ` style="--card-order:${revealIndex}"`}>
-    <a class="material-card ${id === 'article' ? 'material-card-article' : ''}" href="?screen=${item.destination || id}" data-action="source:${id}" data-material-preview="${id}">
+    <a class="material-card ${id === 'article' ? 'material-card-article' : ''}" ${materialLink(id)}>
       <span class="material-visual ${cover ? 'has-cover' : ''}">
         ${cover ? `<img src="assets/${cover}" alt="">`
           : glyph ? `<span class="asset-mask result-glyph" style="--glyph:url(assets/${glyph}.svg)" aria-hidden="true"></span>` : icon(item.icon)}
@@ -246,7 +252,7 @@ const inlineLimit = 2;
 
 function sourceLink(id, ids, { mode = 'row', step } = {}) {
   const { page } = documents[id];
-  const target = `href="${sourceUrl(id, step)}" data-material-preview`;
+  const target = materialLink(id, sourceUrl(id, step));
   const title = escape(materials[id].title);
   const row = `<a class="source-row" ${target}><span class="source-meta">${icon(materialGlyphs[id])}${page ? 'PDF · стр. ' + page : 'Статья'}</span><strong>${title}</strong><span class="source-quote">${escape(excerpt(id, step))}</span></a>`;
   if (mode === 'row') return row;
@@ -280,14 +286,14 @@ function contextLabel(id, unavailable = false) {
 
 function contextChip(id) {
   if (!id) return '';
-  return `<div class="context-chip"><button type="button" class="open-context" aria-label="Открыть материал «${escape(materials[id].title)}»" data-material-preview="${id}">${contextLabel(id)}</button><button type="button" class="remove-context" aria-label="Убрать контекст" data-action="remove-context">${icon('context-close')}</button></div>`;
+  return `<div class="context-chip"><a class="open-context" aria-label="Открыть материал «${escape(materials[id].title)}»" ${materialLink(id)}>${contextLabel(id)}</a><button type="button" class="remove-context" aria-label="Убрать контекст" data-action="remove-context">${icon('context-close')}</button></div>`;
 }
 
 function reference({ context, showContext, unavailable }) {
   if (!showContext || !context) return '';
   const label = contextLabel(context, unavailable);
   return unavailable ? `<span class="context-reference">${label}</span>`
-    : `<a class="context-reference" href="?screen=${context}" target="_blank" rel="noopener">${label}</a>`;
+    : `<a class="context-reference" ${materialLink(context)}>${label}</a>`;
 }
 
 function userMessage(message, index) {

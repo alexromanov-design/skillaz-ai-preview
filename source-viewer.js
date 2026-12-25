@@ -1,4 +1,4 @@
-import { materials } from './model.js?v=entries-1';
+import { materials } from './model.js?v=routes-1';
 
 const date = ['Поиск покупки', 'Уточните дату покупки у клиента.', 'Если точная дата неизвестна, спросите, в какие дни покупатель мог быть в магазине.'];
 const search = ['Журнал продаж', 'Откройте журнал продаж и найдите операции за указанную покупателем дату.', 'В фильтрах укажите магазин и сумму покупки.'];
@@ -32,8 +32,17 @@ export function excerpt(id, step) {
   return id === 'lesson' && step === 2 ? verify[2] : documents[id].quote || documents[id].pages[0][0][1];
 }
 
+// Только вложения базы знаний открываются поверх чата. PDF курса — отдельная страница.
+export const knowledgeFiles = ['kbfile', 'pdf'];
+export const isKnowledgeFile = id => knowledgeFiles.includes(id);
+
+export function materialUrl(id) {
+  return isKnowledgeFile(id) ? 'material.html?id=' + id : 'index.html?screen=' + id;
+}
+
 export function sourceUrl(id, step) {
-  return 'material.html?id=' + id + (id === 'lesson' && step === 2 ? '#missing' : '#fragment');
+  const hash = id === 'lesson' && step === 2 ? '#source-missing' : '#source-fragment';
+  return materialUrl(id) + (isKnowledgeFile(id) ? '#fragment' : hash);
 }
 
 export function sourceBody(id, step) {
@@ -53,26 +62,26 @@ export function sourceBody(id, step) {
 
 function render(view, url) {
   const id = url.searchParams.get('id');
-  if (!Object.hasOwn(materials, id)) {
+  if (!isKnowledgeFile(id)) {
     view.textContent = 'Источник недоступен';
     return;
   }
-  const { title, type } = materials[id];
-  const { page, pages, download = id } = documents[id] || {};
+  const { title } = materials[id];
+  const { pages, size } = documents[id];
   const fragment = url.hash === '#fragment' || url.hash === '#missing';
-  const external = !page && !fragment ? 'index.html?screen=' + (materials[id].destination || id) : url.pathname + url.search + url.hash;
+  const external = url.pathname + url.search + url.hash;
   const file = title.endsWith('.pdf') ? title : title + '.pdf';
   const action = (name, glyph) => `aria-label="${name}"><span class="icon" style="--icon:url('assets/${glyph}.svg')"></span>`;
   const modal = view.tagName === 'DIALOG';
   if (!modal) document.title = title + ' — Skillaz';
   view.innerHTML = `<header>
-    <strong>${page ? file : title}</strong><small>${page ? documents[id].size : type}</small>
+    <strong>${file}</strong><small>${size}</small>
     ${modal ? `<a href="${external}" target="_blank" rel="noopener" ${action('Открыть в новой вкладке', 'sg-arrow-square-outlined')}</a>` : ''}
-    ${page ? `<a href="assets/${download}.pdf" download="${file}" ${action('Скачать файл', 'ds-download')}</a>` : ''}
+    <a href="assets/${id}.pdf" download="${file}" ${action('Скачать файл', 'ds-download')}</a>
     ${modal ? `<button autofocus ${action('Закрыть предпросмотр', 'chat-close')}</button>` : ''}
   </header>
-  <div class="source-pages ${page ? 'has-pages' : ''}">${sourceBody(id, !fragment ? null : url.hash === '#missing' ? 2 : undefined)}</div>
-  ${page ? '<output></output>' : ''}`;
+  <div class="source-pages has-pages">${sourceBody(id, fragment ? undefined : null)}</div>
+  <output></output>`;
   if (modal) {
     view.querySelector('button').onclick = () => view.close();
     view.showModal();
@@ -82,19 +91,20 @@ function render(view, url) {
   const mark = area.querySelector('mark');
   if (mark) area.scrollTop = Math.max(0, mark.closest('article').getBoundingClientRect().top - top - 24,
     mark.getBoundingClientRect().top - top - area.clientHeight * 0.46);
-  if (page) {
-    const count = view.querySelector('output');
-    const update = () => {
-      const middle = area.getBoundingClientRect().top + area.clientHeight / 2;
-      const i = Array.from(area.children).findIndex(sheet => sheet.getBoundingClientRect().bottom >= middle);
-      count.textContent = (i < 0 ? pages.length : i + 1) + ' из ' + pages.length;
-    };
-    area.onscroll = update;
-    update();
-  }
+  const count = view.querySelector('output');
+  const update = () => {
+    const middle = area.getBoundingClientRect().top + area.clientHeight / 2;
+    const i = Array.from(area.children).findIndex(sheet => sheet.getBoundingClientRect().bottom >= middle);
+    count.textContent = (i < 0 ? pages.length : i + 1) + ' из ' + pages.length;
+  };
+  area.onscroll = update;
+  update();
 }
 
 export function openSource(link, trigger) {
+  const id = link.dataset.materialPreview;
+  if (!isKnowledgeFile(id)) return null;
+  const url = new URL(link.href || materialUrl(id), location.href);
   const dialog = document.createElement('dialog');
   dialog.className = 'source-viewer';
   dialog.setAttribute('aria-label', 'Предпросмотр материала');
@@ -108,12 +118,17 @@ export function openSource(link, trigger) {
     dialog.remove();
     trigger?.focus({ preventScroll: true });
   };
-  const id = link.dataset.materialPreview;
-  const url = id ? new URL('material.html?id=' + encodeURIComponent(id), location.href) : new URL(link.href);
   render(dialog, url);
   return dialog;
 }
 
 export function showMaterialPage() {
-  render(document.querySelector('main'), new URL(location.href));
+  const url = new URL(location.href);
+  const id = url.searchParams.get('id');
+  // Старые ссылки из переписки тоже ведут на страницу материала.
+  if (Object.hasOwn(materials, id) && !isKnowledgeFile(id)) {
+    location.replace(url.hash ? sourceUrl(id, url.hash === '#missing' ? 2 : undefined) : materialUrl(id));
+    return;
+  }
+  render(document.querySelector('main'), url);
 }

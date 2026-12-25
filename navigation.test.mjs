@@ -55,3 +55,8 @@ test('Из карточки курса можно вернуться в исхо
   }
   assert.equal(navigation.entryPage('home-icon','article'), 'article');
 });
+
+test('Раздел Tutor сохраняет прежний адрес и сценарии', () => {
+  assert.equal(navigation.getDemoGroup('explain').label, 'Tutor');
+  assert.equal(navigation.getDemoGroup('practice').id, 'tutor');
+});

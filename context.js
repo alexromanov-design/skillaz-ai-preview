@@ -1,7 +1,7 @@
-import { materials, returnsSearchReply, exercise } from './model.js?v=entries-1';
+import { materials, returnsSearchReply, exercise } from './model.js?v=routes-1';
 
 export const contextIcons = {
-  details: 'article', missing: 'article', feedbackCourse: 'course', service: 'program', sbi: 'article', mistakes: 'article', recap: 'article',
+  followup: 'article', details: 'article', missing: 'article', feedbackCourse: 'course', service: 'program', sbi: 'article', mistakes: 'article', recap: 'article',
   feedback: 'article', course: 'course', program: 'program', article: 'article', coursefile: 'file',
   video: 'video', audio: 'audio', scorm: 'scorm', lesson: 'article', webinar: 'webinar',
   training: 'training', test: 'test', survey: 'survey', assignment: 'assignment',

@@ -1,6 +1,6 @@
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { materials } from './model.js?v=entries-1';
-import { documents } from './source-viewer.js?v=entries-1';
+import { materials } from './model.js?v=routes-1';
+import { documents, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=routes-1';
 
 export const requests = {
   summary: ['Перескажи кратко', 'Перескажи кратко эту статью'],
@@ -131,8 +131,7 @@ export function collection(page, options) {
 }
 
 const articles = ['article','rules','inventory','longArticle'];
-const knowledgeFiles = ['kbfile','pdf'];
-export const isKnowledgeFile = page => knowledgeFiles.includes(page);
+export { isKnowledgeFile };
 const fileTitle = id => id === 'pdf' ? materials[id].title + '.pdf' : materials[id].title;
 function knowledgeLink(id, label = fileTitle(id)) {
   const preview = isKnowledgeFile(id);
@@ -141,11 +140,13 @@ function knowledgeLink(id, label = fileTitle(id)) {
   });
 }
 export const isKnowledge = page => page === 'library' || articles.includes(page);
-function articleSections(id) {
+function articleSections(id, source) {
+  const quote = source && excerpt(id, source === 'source-missing' ? 2 : undefined);
+  const highlight = line => line === quote ? '<mark>' + line + '</mark>' : line;
   return documents[id].pages[0].map(([heading,...copy],i) =>
-    `<h3>${i+1}. ${heading}</h3><p>${copy.join(' ')}</p>`).join('');
+    `<h3>${i+1}. ${heading}</h3><p>${copy.map(highlight).join(' ')}</p>`).join('');
 }
-export function knowledge(page, {query}) {
+export function knowledge(page, {query, source}) {
   const library = page === 'library';
   const ids = [...articles,...knowledgeFiles].filter(id => fileTitle(id).toLowerCase().includes(query.toLowerCase()));
   const heading = library ? query ? 'Результаты поиска' : 'Все материалы' : materials[page].title;
@@ -161,19 +162,19 @@ export function knowledge(page, {query}) {
     ${!library ? button('Назад','page:library',{variant:'tertiary', glyph:'ds-arrow-left'}) : ''}
     <h1>${heading}</h1>
     ${library ? ids.length ? ids.map(id=>knowledgeLink(id)).join('') : empty({query},true)
-      : actions() + articleSections(page)}
+      : actions() + articleSections(page, source)}
     </article></div>`;
 }
 
 export const returns = ['overview','details','test','lesson','assignment','compareTest','video','missing','explainTask','finalTest','survey'];
 export const duration = [13,8,10,15,25,12,18,14,30,30,5];
 export const feedback = ['intro','feedback','quiz','sbi','task','sbiQuiz','criticism','mistakes','roleplay','recap','final'];
-export const isPlayer = page => feedback.includes(page) || returns.includes(page) || page === 'scorm';
+export const isPlayer = page => feedback.includes(page) || returns.includes(page) || page === 'scorm' || page === 'followup';
 export const blocked = page => isPlayer(page) && materials[page].type !== 'Статья курса' && !['video','scorm'].includes(page);
-function feedbackArticle() {
+function feedbackArticle(source) {
   return `<p>Вспомни последний разговор, в котором тебе хотелось сказать коллеге: «Так больше не делай». Что именно должно было измениться после этих слов?</p>
     <p>Полезная обратная связь помогает человеку увидеть конкретную ситуацию и понять, что можно сделать иначе. Для этого отдели наблюдение от оценки.</p>
-    <h2>Три типа обратной связи</h2>
+    <h2>${source ? '<mark>Три типа обратной связи</mark>' : 'Три типа обратной связи'}</h2>
     <p>Выбирай тип обратной связи под задачу разговора. Одна и та же ситуация может стать поводом поддержать коллегу или обсудить следующий шаг.</p>
     <ul><li><strong>Поддерживающая</strong> — отмечаем, что получилось и почему это полезно.</li>
     <li><strong>Корректирующая</strong> — обсуждаем конкретное действие и его последствия.</li>
@@ -186,20 +187,21 @@ function feedbackArticle() {
     <h2>Что стоит запомнить</h2><p>Хорошая обратная связь оставляет человеку понятный следующий шаг. Вы обсудили факты, услышали друг друга и договорились о действии?</p>`;
 }
 
-export function player(page, {panel, folded}) {
+export function player(page, {panel, folded, source}) {
   const team = feedback.includes(page);
-  const course = team ? 'feedbackCourse' : 'course';
-  const outline = team ? feedback : page === 'scorm' ? [...returns,'scorm'] : returns;
+  const client = page === 'followup';
+  const course = client ? 'negotiation' : team ? 'feedbackCourse' : 'course';
+  const outline = client ? ['followup'] : team ? feedback : page === 'scorm' ? [...returns,'scorm'] : returns;
   const index = outline.indexOf(page);
   const completed = team ? 1 : 0;
-  const times = team ? [12,8,10,15,25,12,18,14,30,5,10] : [...duration,12];
+  const times = client ? [5] : team ? [12,8,10,15,25,12,18,14,30,5,10] : [...duration,12];
   const item = materials[page];
   const available = !blocked(page);
   const article = item.type === 'Статья курса';
   const row = (id,i) => `<button class="lesson-row" data-action="page:${id}" ${id===page?'aria-current="step"':''}>
     <span>${materials[id].title}<small>${materials[id].type.replace(' курса','')} · ${times[i]} мин</small></span>
     ${i<completed ? '<span class="complete">100%</span>'+icon('player-check') : icon(i===index ? 'player-current' : 'player-lock')}</button>`;
-  const content = page === 'feedback' ? feedbackArticle() : page === 'lesson' ? articleSections(page) :
+  const content = page === 'feedback' ? feedbackArticle(source) : page === 'lesson' ? articleSections(page, source) :
     `<p>${item.description}</p>${item.type==='Тест' ? `<fieldset><legend>Вопрос 1</legend>
       ${(team ? ['С чего начать обратную связь?','С описания ситуации','С оценки человека'] : ['Как найти покупку без чека?','По дате и сумме','По имени клиента']).map((line,i)=>i ? `<label><input type="radio" name="answer"> ${line}</label>` : '<strong>'+line+'</strong>').join('')}</fieldset>` : ''}`;
   return `<div class="player">
