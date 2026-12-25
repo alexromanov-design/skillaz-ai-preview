@@ -9,7 +9,7 @@ import { enterPage } from './context.js';
 const page = (id, options) => shell(id, { panel: '', query: '', ...options });
 test('Входы сгруппированы по задачам, выходы встроены', () => {
   const ids = getDemoGroup('home-icon').scenarios.map(([id]) => id);
-  assert.deepEqual(ids, ['home-icon','entry-player','entry-article','entry-search','entry-empty']);
+  assert.deepEqual(ids, ['home-icon','entry-player','entry-article','entry-file','entry-search','entry-empty']);
   assert.equal(adjacentDemo(ids.at(-1), 1), 'general');
   for (const id of ['home','course','program']) {
     assert.equal(page(id).match(/data-action="entry:/g).length, 1);

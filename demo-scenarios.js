@@ -1,4 +1,4 @@
-import { adaptationPrompts, prompts } from './model.js?v=routes-1';
+import { adaptationPrompts, prompts } from './model.js?v=file-2';
 
 export const demoGroups = [
   {
@@ -8,6 +8,7 @@ export const demoGroups = [
       ['home-icon', 'Вход из шапки', 'home'],
       ['entry-player', 'Статья в курсе', 'home', '', 'feedback'],
       ['entry-article', 'Статья базы знаний', 'home', '', 'article'],
+      ['entry-file', 'Файл базы знаний', 'search', 'Найди чек-лист кассира'],
       ['entry-search', 'Нет результатов поиска или фильтрации', 'home', '', 'track'],
       ['entry-empty', 'Нет назначенных обучений', 'home', '', 'track']
     ]

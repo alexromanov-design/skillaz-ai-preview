@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { panel, shell } from './views.js';
-import { answerSources, materials } from './model.js';
-import { documents, sourceUrl, sourceBody } from './source-viewer.js';
+import { answerSources, materials, returnsSearchReply, searchReply } from './model.js';
+import { documents, sourceUrl, sourceBody, fileHeader } from './source-viewer.js';
 
 function reply(scenario) {
   return panel({ messages: [{ role: 'assistant', steps: ['1','2','3'], ...answerSources(scenario) }] }, { draft: '' });
@@ -45,7 +45,7 @@ test('Страница PDF и ссылка на скачивание соотв�
     assert.ok(sourceBody(id).split('</article>')[page - 1].includes('<mark>'));
   }
 });
-test('Просмотр из выдачи начинается сверху, у источника остаётся выделенный фрагмент', () => {
+test('Материал без привязки начинается сверху, у источника выделен фрагмент', () => {
   assert.doesNotMatch(sourceBody('coursefile', null), /<mark>/);
   assert.match(sourceBody('coursefile'), /<mark>/);
   assert.match(sourceBody('inventory', null), /инвентаризац/i);
@@ -54,7 +54,7 @@ test('Просмотр из выдачи начинается сверху, у �
 
 test('Только два файла базы знаний открываются в диалоге из карточки', () => {
   for (const id of Object.keys(materials)) {
-    const html = panel({ messages: [{ role: 'assistant', ids: [id] }] }, { draft: '' });
+    const html = panel({ messages: [{ role: 'assistant', ids: [id], materialExample: true }] }, { draft: '' });
     const card = html.match(/<a class="material-card [^>]+>/)?.[0];
     assert.ok(card, id);
     if (['kbfile', 'pdf'].includes(id)) {
@@ -67,7 +67,7 @@ test('Только два файла базы знаний открываютс�
   }
 });
 
-test('На странице из источника подсвечен нужный фрагмент, из выдачи выделения нет', () => {
+test('Страница подсвечивает фрагмент только при наличии привязки', () => {
   for (const id of ['article','rules','lesson','feedback','longArticle','inventory','coursefile','returnsMemo']) {
     const view = source => shell(id,{query:'',source});
     assert.doesNotMatch(view(false), /<mark>/);
@@ -77,4 +77,72 @@ test('На странице из источника подсвечен нужн�
   assert.match(shell('lesson', {source:'source-missing'}), /<mark>Если покупку найти не удалось/);
   assert.match(shell('lesson', {source:'source-fragment'}), /<mark>Откройте журнал/);
   assert.match(shell('coursefile', {source:'source-fragment'}), /стр. 4 из 6[^]*<mark>Перед оформлением/);
+});
+
+function resultCards(message) {
+  return panel({ messages: [{ role: 'assistant', ...message, expanded: true }] }, { draft: '' })
+    .match(/<a class="material-card [^]*?<\/a>/g);
+}
+
+test('В большой выдаче и при поиске файлов чек-лист открывается на странице из подсказки', () => {
+  for (const reply of [returnsSearchReply(), searchReply('найди файл')]) {
+    const card = resultCards(reply).find(html => html.includes('Чек-лист кассира'));
+    assert.match(card, /На стр. 2 — что проверить перед оформлением возврата/);
+    assert.match(card, /href="material.html\?id=kbfile#fragment" data-material-preview="kbfile"/);
+    assert.match(sourceBody('kbfile').split('</article>')[1], /<mark>Уточните дату покупки/);
+  }
+});
+
+test('Уточнение меняет переход по той же памятке курса только для карточки с номером страницы', () => {
+  const ordinary = resultCards(returnsSearchReply('short'))[1];
+  const specific = resultCards(returnsSearchReply('receipt'))[1];
+  assert.match(ordinary, /href="index.html\?screen=coursefile" target="_blank"/);
+  assert.match(specific, /На стр. 4/);
+  assert.match(specific, /href="index.html\?screen=coursefile#source-fragment" target="_blank"/);
+  assert.doesNotMatch(specific, /data-material-preview/);
+});
+
+test('Цитата в карточке ведёт к тексту статьи, общее описание не задаёт фрагмент', () => {
+  const cards = resultCards(returnsSearchReply());
+  const lesson = cards.find(html => html.includes('screen=lesson'));
+  assert.ok(lesson.includes(documents.lesson.quote));
+  assert.ok(lesson.includes(sourceUrl('lesson')));
+  assert.match(cards.find(html => html.includes('screen=video')), /href="index.html\?screen=video"/);
+  assert.match(cards[0], /href="index.html\?screen=article"/);
+});
+
+test('В меню PDF три быстрых действия и отдельный вход без отправки', () => {
+  const header = fileHeader('kbfile', true);
+  assert.doesNotMatch(header, /target="_blank"|Открыть в новой вкладке/);
+  assert.match(header, /Скачать файл/);
+  assert.match(header, /Закрыть предпросмотр/);
+  assert.match(header, /Skillaz AI/);
+  assert.deepEqual([...header.matchAll(/data-file-action="(\w+)">([^<]+)</g)].map(m => m.slice(1)), [
+    ['explain','Объясни проще'], ['example','Приведи пример'],
+    ['practice','Потренируй меня'], ['ask','Спросить в чате']
+  ]);
+});
+
+test('В чате файла можно свернуть панель и продолжить тот же диалог', () => {
+  const chat = { context: 'kbfile', messages: [{ role:'user', text:'Мой вопрос' }] };
+  const output = panel(chat, { draft:'Черновик', inFile:true });
+  assert.match(output, /Мой вопрос/);
+  assert.match(output, /Черновик/);
+  assert.match(output, /Чек-лист кассира/);
+  assert.match(output, /aria-label="Свернуть чат"/);
+  assert.doesNotMatch(output, /entry:new|Закрыть панель/);
+});
+
+test('Вход из файла доступен из выдачи без подсказки о странице', () => {
+  const result = searchReply('Найди чек-лист кассира');
+  assert.deepEqual(result.ids, ['kbfile']);
+  assert.match(resultCards(result)[0], /href="material.html\?id=kbfile"/);
+});
+
+test('Быстрое действие показывает файл в отправленном вопросе без повторного чипа', () => {
+  const turn = { role:'user', text:'Объясни проще', context:'kbfile', showContext:true };
+  const chat = { context:'kbfile', messages:[turn] };
+  const html = panel(chat, { draft:'', inFile:true, quickFileAction:true });
+  assert.match(html, /context-reference/);
+  assert.doesNotMatch(html, /class="open-context"/);
 });

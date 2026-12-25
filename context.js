@@ -1,4 +1,4 @@
-import { materials, returnsSearchReply, exercise } from './model.js?v=routes-1';
+import { materials, returnsSearchReply, exercise } from './model.js?v=file-2';
 
 export const contextIcons = {
   followup: 'article', details: 'article', missing: 'article', feedbackCourse: 'course', service: 'program', sbi: 'article', mistakes: 'article', recap: 'article',

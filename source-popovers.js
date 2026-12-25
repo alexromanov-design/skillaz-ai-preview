@@ -1,4 +1,4 @@
-import { openSource } from './source-viewer.js?v=routes-1';
+import { openSource } from './source-viewer.js?v=file-2';
 
 const gutter = 12;
 const gap = 4;
@@ -17,7 +17,7 @@ function place(popup) {
   popup.style.top = top + 'px';
 }
 
-export function setupSources(app) {
+export function setupSources(app, onFileAction) {
   let restoring = false;
   let preview;
   let hideTimer;
@@ -28,7 +28,7 @@ export function setupSources(app) {
   }
 
   function show(event) {
-    if (restoring || document.querySelector('dialog.source-viewer[open]')) return;
+    if (restoring && !event.target.closest('dialog.source-viewer')) return;
     const trigger = event.target.closest('[data-preview]');
     if (!trigger && !event.target.closest('.source-popover[popover="manual"]')) return;
     clearTimeout(hideTimer);
@@ -79,10 +79,11 @@ export function setupSources(app) {
     event.preventDefault();
     const trigger = link.closest('.source-popover')?.previousElementSibling || link;
     closeFloating();
+    const nested = link.closest('dialog.source-viewer');
+    const dialog = openSource(link, trigger, onFileAction ? app : document.body, onFileAction);
+    if (!dialog || nested) return;
     restoring = true;
-    const dialog = openSource(link, trigger);
-    if (dialog) dialog.addEventListener('close', () => { restoring = false; });
-    else restoring = false;
+    dialog.addEventListener('close', () => { restoring = false; });
   });
   app.addEventListener('scroll', event => {
     if (event.target.id === 'chat-scroll') closeFloating();

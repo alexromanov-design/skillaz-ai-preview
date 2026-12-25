@@ -74,6 +74,7 @@ function isTrainingSearch(text) {
 }
 
 export function searchReply(text, scope = 'all') {
+  if (/чек[ -]?лист кассира/i.test(text)) return { text: 'Нашёл подходящий файл.', ids: ['kbfile'], materialExample: true };
   if (/инвентаризац/i.test(text)) return { text: searchHeading(1), ids: ['inventory'], materialExample: true };
   if (isTrainingSearch(text)) return trainingReply(text);
   if (isReturnsMaterialExample(text)) return returnsSearchReply(scope);
@@ -93,7 +94,7 @@ const refinementOptions = {
     label: 'Возврат без чека',
     text: 'Уточните дату покупки и найдите операцию в кассе. Если за этот день было несколько покупок, сверьте сумму или товар.',
     ids: ['lesson', 'coursefile'],
-    notes: { coursefile: 'На стр. 4 — как найти операцию без чека' }
+    notes: { coursefile: { fragment: 'как проверить покупку перед возвратом' } }
   },
   online: {
     label: 'Возврат онлайн-заказа',
@@ -146,6 +147,7 @@ export const exercise = {
 
 export function intentFor(input, mode, pending) {
   const text = input.toLowerCase();
+  if (/чек[ -]?лист кассира/i.test(text) && /найди|покажи/.test(text)) return 'results';
   if (/синтезатор|космос|не существ/.test(text)) return 'empty';
   if (/ошибк|сбой/.test(text)) return 'errorDemo';
   if (/другого магазин|старше.*год/.test(text)) return 'limited';

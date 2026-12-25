@@ -1,5 +1,5 @@
 import { icon } from './ui.js?v=entries-2';
-import { isKnowledge } from './pages.js?v=routes-1';
+import { isKnowledge } from './pages.js?v=file-2';
 
 const sections = [
   ['team', 'Моя команда'], ['company', 'Моя компания'], ['requests', 'Заявки и запросы'],

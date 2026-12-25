@@ -1,23 +1,54 @@
 body:has(dialog.source-viewer[open]) { overflow: hidden; }
 .source-viewer {
-  position: fixed; inset: 0; margin: auto; padding: 0 24px 24px;
+  position: fixed; inset: 0; margin: auto; padding: 0; overflow: hidden;
   width: 100%; height: 100dvh; max-width: none; max-height: none;
   border: 0; background: var(--bg-secondary); color: var(--primary);
 }
 dialog.source-viewer {
   width: calc(100% - 240px); height: calc(100dvh - 80px); border-radius: 24px;
 }
+.file-body { position: relative; min-width: 0; flex: 1; height: 100%; padding: 0 24px 24px; }
+dialog.source-viewer[open] { display: flex; }
+dialog.source-viewer.with-chat { width: calc(100% - 48px); }
+@media (min-width: 801px) {
+  body:not(:has(#device-mobile:checked)) dialog.source-viewer.with-chat {
+    display: grid; grid-template-columns: minmax(0, 1fr) min(42%, var(--panel)); grid-template-rows: 100%;
+  }
+  body:not(:has(#device-mobile:checked)) dialog.source-viewer.with-chat > .assistant-panel { width: 100%; }
+}
+dialog.source-viewer > .assistant-panel {
+  position: relative; inset: auto; width: min(42%, var(--panel)); height: 100%;
+  border-radius: 0; box-shadow: none; border-left: 1px solid var(--border);
+}
+dialog.source-viewer:not(.with-chat) > .assistant-panel { display: none; }
+dialog.source-viewer [data-action="fold-file"] .icon { transform: scaleX(-1); }
 .source-viewer::backdrop { background: rgb(32 38 43 / 60%); }
-.source-viewer header { height: 58px; display: flex; align-items: center; gap: 8px; }
-.source-viewer strong { font: 600 18px/26px Inter,sans-serif; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
-.source-viewer header small { font-size: 14px; color: var(--muted); white-space: nowrap; }
-.source-viewer header :is(a,button) {
+.file-header { height: 58px; display: flex; align-items: center; gap: 8px; }
+.file-header strong { font: 600 18px/26px Inter,sans-serif; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.file-header small { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.file-header > :is(a,button) {
   display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
   border: 0; border-radius: 8px; background: none; color: var(--secondary); flex-shrink: 0;
 }
-.source-viewer header small + * { margin-left: auto; }
-.source-viewer header :is(a,button):hover { background: var(--bg-secondary-hovered); color: var(--primary); }
-.source-viewer .icon { width: 16px; height: 16px; }
+.file-header small + * { margin-left: auto; }
+.file-header > :is(a,button):hover { background: var(--bg-secondary-hovered); color: var(--primary); }
+.file-header .icon { width: 16px; height: 16px; }
+.file-header > .file-ai {
+  display: flex; width: auto; padding: 0 10px; gap: 8px; align-items: center;
+  font: 500 14px/20px Inter,sans-serif; color: var(--primary);
+}
+.file-header .file-ai img { width: 16px; height: 16px; }
+.file-header .file-ai:hover, .file-header:has(:popover-open) .file-ai { background: var(--bg-secondary-hovered); }
+#file-actions {
+  position: fixed; inset: auto; margin: 0; padding: 8px; width: 200px; border: 0; border-radius: 12px;
+  background: var(--surface); box-shadow: 0 3px 16px rgb(112 144 176 / 24%); color: var(--primary);
+}
+#file-actions button {
+  display: block; width: 100%; border: 0; border-radius: 8px; background: transparent;
+  padding: 10px 12px; text-align: left; font: 500 14px/20px Inter,sans-serif;
+}
+#file-actions button:disabled { color: var(--muted); }
+#file-actions button:enabled:is(:hover,:focus-visible) { background: var(--background); outline-offset: -2px; }
 .source-pages {
   overflow: auto; overscroll-behavior: contain; height: calc(100% - 58px);
   border-radius: 16px; background: white; padding: 24px 160px;
@@ -40,17 +71,35 @@ dialog.source-viewer {
   dialog.source-viewer { width: calc(100% - 128px); height: calc(100dvh - 64px); }
   .source-pages { padding: 24px 8%; }
 }
+.with-chat .source-pages { padding: 24px 32px; }
 @media (max-width: 800px) {
   dialog.source-viewer { width: calc(100% - 24px); height: calc(100dvh - 24px); }
-  .source-viewer { padding: 0 12px 12px; }
-  .source-viewer strong { font-size: 14px; }
-  .source-viewer header small { display: none; }
-  .source-pages { padding: 12px; }
+  .file-body { padding: 0 12px 12px; }
+  .file-header strong { font-size: 14px; }
+  .file-header small { display: none; }
+  .source-pages, .with-chat .source-pages { padding: 12px; }
+  dialog.source-viewer.with-chat { width: calc(100% - 24px); }
+  dialog.source-viewer.with-chat .file-body { visibility: hidden; }
+  dialog.source-viewer.with-chat > .assistant-panel { position: absolute; inset: 0; width: 100%; border: 0; }
   .source-pages.has-pages article { font-size: 14px; }
 }
-.source-viewer header :is(a,button) { position: relative; }
-.source-viewer header :is(a,button):is(:hover,:focus-visible)::after {
+.file-header > :is(a,button) { position: relative; }
+.file-header > :is(a,.file-close):is(:hover,:focus-visible)::after {
   content: attr(aria-label); position: absolute; z-index: 1; top: 38px; right: 0;
   white-space: nowrap; padding: 6px 10px; border-radius: 8px; background: #20262b;
   color: white; font: 500 12px/16px Inter,sans-serif; pointer-events: none;
+}
+
+body:has(#device-mobile:checked) #app { anchor-name: --phone; }
+body:has(#device-mobile:checked) dialog.source-viewer {
+  width: 360px; height: 640px; border-radius: 26px;
+  position-anchor: --phone; inset: anchor(top) auto auto anchor(left); margin: 0;
+}
+body:has(#device-mobile:checked) dialog.source-viewer .file-body { padding: 0 12px 12px; }
+body:has(#device-mobile:checked) dialog.source-viewer .file-header small { display:none; }
+body:has(#device-mobile:checked) dialog.source-viewer .file-header strong { font-size:14px; }
+body:has(#device-mobile:checked) dialog.source-viewer .source-pages { padding:12px; }
+body:has(#device-mobile:checked) dialog.source-viewer.with-chat .file-body { visibility:hidden; }
+body:has(#device-mobile:checked) dialog.source-viewer.with-chat > .assistant-panel {
+  position:absolute; inset:0; width:100%; border-radius:0; border:0;
 }

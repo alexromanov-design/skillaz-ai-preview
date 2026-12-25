@@ -1,7 +1,7 @@
-import { setupSources } from './source-popovers.js?v=routes-1';
-import { panel } from './views.js?v=routes-1';
-import { answer } from './clarification-answer.js';
-import { returnsSearchReply } from './model.js?v=routes-1';
+import { setupSources } from './source-popovers.js?v=file-2';
+import { panel } from './views.js?v=file-2';
+import { answer } from './clarification-answer.js?v=file-2';
+import { returnsSearchReply } from './model.js?v=file-2';
 import { attachScrollbar } from './chat-scrollbar.js';
 
 const scenarios = [

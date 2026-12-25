@@ -1,13 +1,14 @@
-import { setupSidebar } from './sidebar.js?v=routes-1';
+import { setupSidebar } from './sidebar.js?v=file-2';
 import { setupTeam } from './team.js?v=menu-1';
-import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=routes-1';
-import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=routes-1';
+import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=file-2';
+import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=file-2';
 import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
-import { setupSources } from './source-popovers.js?v=routes-1';
-import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=routes-1';
-import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=routes-1';
-import { panel, shell } from './views.js?v=routes-1';
+import { setFilePanel } from './source-viewer.js?v=file-2';
+import { setupSources } from './source-popovers.js?v=file-2';
+import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=file-2';
+import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=file-2';
+import { panel, shell } from './views.js?v=file-2';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -47,7 +48,8 @@ const state = {
   failNext: params.get('scenario') === 'retry'
 };
 
-setupSources(app);
+let fileChat;
+setupSources(app, openFileChat);
 setupSidebar(app, () => state.page);
 setupTeam(app);
 
@@ -109,19 +111,24 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
   const samePage = renderedPage === state.page;
   const previousGroups = samePage && focus && !resetChat ? Array.from(app.querySelectorAll('.prompt-group'), group => group.open) : [];
   const reveal = new Set();
-  if (state.open) {
+  const active = state.open || Boolean(fileChat);
+  if (active) {
     for (const message of state.chat.messages) {
       if (message.role !== 'assistant' || message.loading) continue;
       if (animateReply && !presentedReplies.has(message)) reveal.add(message);
       presentedReplies.add(message);
     }
   }
-  const chatPanel = state.open ? panel(state.chat, {
+  const chatPanel = active ? panel(state.chat, {
+    inFile: Boolean(fileChat), quickFileAction: fileChat?.quick,
     draft: state.draft, pending: Boolean(state.request), entering: !previousConversation, reveal
   }) : null;
   const currentPanel = app.querySelector('#assistant-panel');
   const layout = app.querySelector('.layout');
-  if (samePage && layout && Boolean(currentPanel) !== Boolean(chatPanel) && !state.source) {
+  if (fileChat) {
+    currentPanel?.remove();
+    fileChat.dialog.insertAdjacentHTML('beforeend', chatPanel);
+  } else if (samePage && layout && Boolean(currentPanel) !== Boolean(chatPanel) && !state.source) {
     layout.classList.toggle('panel-open', state.open);
     layout.querySelector('.ai-trigger')?.setAttribute('aria-expanded', String(state.open));
     if (chatPanel) layout.insertAdjacentHTML('beforeend', chatPanel);
@@ -215,6 +222,58 @@ function openEntry(mode, context = null, draft = '', welcomeGroup, demoId, immed
   if (!immediate) render({ resetChat: true, focus: true });
 }
 
+// У файла и страницы один диалог. Место панели на странице сохраняем до закрытия PDF.
+function openFileChat(dialog, id, action, label) {
+  if (!fileChat) {
+    const wasOpen = state.open;
+    if (!state.chat) {
+      openEntry('general', null, '', undefined, undefined, true);
+      state.open = wasOpen;
+      updateHistory();
+    }
+    const { context, pageMaterial, welcomeGroup, removed } = state.chat;
+    const slot = document.createComment('page chat');
+    app.querySelector('#assistant-panel')?.before(slot);
+    fileChat = {
+      dialog, slot, previous: { context, pageMaterial, welcomeGroup, removed },
+      startCount: state.chat.messages.length, startScroll: app.querySelector('#chat-scroll')?.scrollTop
+    };
+    dialog.addEventListener('close', restorePageChat, { once: true });
+  }
+  const changed = state.chat.context !== id;
+  state.chat.removed = null;
+  enterPage(state.chat, id);
+  fileChat.quick = action !== 'ask' && !state.request;
+  setFilePanel(dialog, true);
+  if (!fileChat.quick) {
+    render({ focus: true, scroll: changed || fileChat.waiting });
+    if (fileChat.scroll != null && !fileChat.waiting && !changed) {
+      dialog.querySelector('#chat-scroll').scrollTop = fileChat.scroll;
+    }
+  } else {
+    submit(label, action, true);
+  }
+  fileChat.waiting = false;
+  fileChat.scroll = null;
+}
+
+function restorePageChat() {
+  const { dialog, slot, previous, startCount, startScroll } = fileChat;
+  fileChat = null;
+  Object.assign(state.chat, previous);
+  const panel = dialog.querySelector('#assistant-panel');
+  if (slot.isConnected) {
+    const changed = startCount !== state.chat.messages.length;
+    slot.replaceWith(panel);
+    render({ focus:true, scroll:changed });
+    if (!changed) app.querySelector('#chat-scroll').scrollTop = startScroll;
+  } else {
+    scrollObserver?.disconnect();
+    disposeScrollbar?.();
+    disposeComposer?.();
+  }
+}
+
 function say(text, other = {}) {
   state.chat.messages.push({ role: 'assistant', text, ...other });
 }
@@ -223,8 +282,19 @@ function user(text) {
   state.chat.messages.push(userTurn(state.chat, text));
 }
 
+function syncFileActions() {
+  for (const button of app.querySelectorAll('[data-file-action]:not([data-file-action="ask"])')) {
+    button.disabled = Boolean(state.request);
+  }
+}
+
 function showReply() {
-  if (!state.open) return;
+  syncFileActions();
+  if (fileChat && !fileChat.dialog.classList.contains('with-chat')) {
+    fileChat.waiting = true;
+    return;
+  }
+  if (!state.open && !fileChat) return;
   render({ scroll: true, focus: true, animateReply: true });
   const message = state.chat.messages.at(-1);
   document.querySelector('#announce').textContent = message ? [message.title, message.text, ...(message.steps || [])].filter(Boolean).join('. ') : '';
@@ -298,7 +368,8 @@ function answerTutor(kind, material) {
     const explanation = {
       article: 'Откройте журнал продаж на кассе и найдите покупку. Отметьте товары, которые клиент хочет вернуть, и проверьте итоговую сумму.',
       coursefile: 'Сначала уточните дату покупки. Если клиент её не помнит, спросите, в какие дни он мог быть в магазине.',
-      kbfile: 'Уточните дату покупки и проверьте сумму по записи в журнале продаж.'
+      kbfile: 'Сначала спросите, когда покупатель был в магазине. Если он не помнит точную дату, уточните примерный период. Найдите покупку в журнале продаж и сверьте товар и сумму. Если запись не нашлась, позовите старшего кассира.',
+      pdf: 'Найдите покупку по дате и сумме. Если совпало несколько чеков, уточните, что ещё купил клиент. Сверьте товары в чеке и проверьте сумму возврата с учётом скидок.'
     };
     say(explanation[material] || 'Спросите дату покупки и найдите запись в кассе. Если записей несколько, сверьте сумму или товар.');
   }
@@ -471,7 +542,7 @@ function refineSearch(message, option, text) {
   requestReply('refinement', option);
 }
 
-function submit(value, forced) {
+function submit(value, forced, keepDraft = false) {
   if (state.request || !value.trim()) return;
   const chat = state.chat;
   const text = value.trim();
@@ -489,10 +560,13 @@ function submit(value, forced) {
   const material = link ?? chat.context;
   const followUp = /а если чека нет/i.test(text) && chat.messages.some(turn => turn.steps || /возврат/i.test(turn.text));
   const linkIntent = link === undefined ? null : /упражнен|потренир/i.test(text) ? 'practice' : 'explain';
-  const kind = forced || linkIntent || (chat.pending === 'choice' ? 'choice' : followUp ? 'answer' : intentFor(query, chat.mode, chat.pending));
+  const fileQuestion = isKnowledgeFile(material) && !chat.pending &&
+    /^(как|что|где|зачем|когда|почему|чем|расскажи|уточни|а если)/i.test(text);
+  const kind = forced || linkIntent || (fileQuestion ? 'explain' :
+    chat.pending === 'choice' ? 'choice' : followUp ? 'answer' : intentFor(query, chat.mode, chat.pending));
   if (['adaptation', 'results', 'summary', 'explain', 'example', 'practice', 'answer'].includes(kind)) chat.pending = null;
   user(text);
-  state.draft = '';
+  if (!keepDraft) state.draft = '';
   if (kind === 'adaptation') {
     reply(kind, text, material);
     showReply();
@@ -509,6 +583,7 @@ function setDraft(value) {
 }
 
 app.addEventListener('click', event => {
+  if (event.target.closest('.file-ai')) syncFileActions();
   const control = event.target.closest('[data-action]');
   if (!control) return;
   if (control.hasAttribute('data-material-preview')) return;
@@ -628,6 +703,11 @@ app.addEventListener('click', event => {
       break;
     }
     case 'mode': openEntry(detail); break;
+    case 'fold-file':
+      fileChat.scroll = fileChat.dialog.querySelector('#chat-scroll').scrollTop;
+      setFilePanel(fileChat.dialog, false);
+      fileChat.dialog.querySelector('.file-ai').focus({ preventScroll:true });
+      break;
     case 'fold':
     case 'close':
       if (isPlayer(state.page)) state.folded[state.page] = action === 'fold';

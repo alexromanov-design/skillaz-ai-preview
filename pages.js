@@ -1,6 +1,6 @@
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { materials } from './model.js?v=routes-1';
-import { documents, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=routes-1';
+import { materials } from './model.js?v=file-2';
+import { documents, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=file-2';
 
 export const requests = {
   summary: ['Перескажи кратко', 'Перескажи кратко эту статью'],

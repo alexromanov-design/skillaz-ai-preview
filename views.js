@@ -1,11 +1,11 @@
-import { desktopMenu } from './sidebar.js?v=routes-1';
+import { desktopMenu } from './sidebar.js?v=file-2';
 import { teamPage } from './team.js?v=menu-1';
-import { contextIcons } from './context.js?v=routes-1';
-import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile, sourceBody } from './source-viewer.js?v=routes-1';
-import { adaptationPrompts, materials, prompts } from './model.js?v=routes-1';
+import { contextIcons } from './context.js?v=file-2';
+import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile, sourceBody } from './source-viewer.js?v=file-2';
+import { adaptationPrompts, materials, prompts } from './model.js?v=file-2';
 
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=routes-1';
+import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=file-2';
 export { icon, button, escape };
 
 const nav = [
@@ -192,8 +192,8 @@ const materialGlyphs = {
 };
 const materialNotes = {
   video: 'Демонстрация оформления возврата на кассе',
-  kbfile: 'На стр. 2 — что проверить перед оформлением возврата',
-  lesson: '«Если покупатель пришёл для возврата без чека, уточните дату покупки и найдите операцию в кассе»',
+  kbfile: { fragment: 'что проверить перед оформлением возврата' },
+  lesson: { fragment: '«' + excerpt('lesson') + '»' },
   webinar: materials.webinar.description, audio: materials.audio.description
 };
 
@@ -215,12 +215,18 @@ function resultCard(id, compact, sourceLabel, materialExample, revealIndex = nul
   const isCourseElement = ['returnsMemo', 'coursefile', 'lesson', 'video', 'audio', 'scorm', 'webinar'].includes(id);
   const label = isCourseElement ? type + (id === 'lesson' ? '' : ' курса') + ' «' + materials.course.title + '»' : type;
   const path = id === 'pdf' && !compact ? item.path.slice(1, -1) : ['rules', 'article', 'kbfile', 'inventory'].includes(id) || compact ? item.path : undefined;
-  const caption = note ?? (materialExample ? '' : compact
-    ? id === 'lesson' ? 'Фрагмент «Поиск операции»' : ''
-    : item.fragment || item.description);
+  // Подпись и переход используют один и тот же фрагмент документа.
+  const fragment = note?.fragment ?? (note || materialExample ? '' : compact
+    ? id === 'lesson' ? 'Фрагмент «Журнал продаж»' : ''
+    : item.fragment);
+  const page = fragment && documents[id]?.page;
+  const caption = fragment
+    ? (page ? 'На стр. ' + page + ' — ' : '') + fragment
+    : note ?? (materialExample || compact ? '' : item.description);
+  const href = fragment ? sourceUrl(id) : materialUrl(id);
   const glyph = materialGlyphs[id];
   return `<article class="result"${revealIndex === null ? '' : ` style="--card-order:${revealIndex}"`}>
-    <a class="material-card ${id === 'article' ? 'material-card-article' : ''}" ${materialLink(id)}>
+    <a class="material-card ${id === 'article' ? 'material-card-article' : ''}" ${materialLink(id, href)}>
       <span class="material-visual ${cover ? 'has-cover' : ''}">
         ${cover ? `<img src="assets/${cover}" alt="">`
           : glyph ? `<span class="asset-mask result-glyph" style="--glyph:url(assets/${glyph}.svg)" aria-hidden="true"></span>` : icon(item.icon)}
@@ -372,15 +378,17 @@ export function panel(chat, options) {
     <header class="assistant-header">
 
       <div class="grow"><h2 id="assistant-title">Skillaz AI</h2></div>
-      ${button('Новый диалог', 'entry:new', { glyph: 'chat-new', small: true, iconOnly: true, variant: 'tertiary', tooltip: true })}
-      ${button('Закрыть панель', 'close', { glyph: 'chat-close', small: true, iconOnly: true, variant: 'tertiary' })}
+      ${options.inFile
+        ? button('Свернуть чат', 'fold-file', { glyph: 'menu-collapse', small: true, iconOnly: true, variant: 'tertiary' })
+        : button('Новый диалог', 'entry:new', { glyph: 'chat-new', small: true, iconOnly: true, variant: 'tertiary', tooltip: true }) +
+          button('Закрыть панель', 'close', { glyph: 'chat-close', small: true, iconOnly: true, variant: 'tertiary' })}
     </header>
     <div class="chat-scroll" id="chat-scroll" tabindex="0" aria-label="Диалог" role="region">
       ${chat.messages.length ? `<div class="conversation">${chat.messages.map((message, index) => turn(message, reveal?.has(message), index)).join('')}</div>` : start(chat)}
     </div>
     <footer class="composer"><form id="chat-form" ${pending ? 'aria-busy="true"' : ''}>
       <label class="sr-only" for="composer-input">${chat.pending === 'exercise' ? 'Ваш ответ' : 'Сообщение'}</label>
-      <div class="input-shell">${contextChip(chat.context)}<div class="input-row"><div class="input-text"><textarea id="composer-input" rows="1" placeholder="${chat.pending === 'exercise' ? 'Напишите ваш ответ' : 'Написать сообщение'}">${escape(draft)}</textarea><div aria-hidden="true" class="input-scrollbar" hidden><div></div></div></div><button type="submit" class="button square send" aria-label="Отправить" title="Отправить" ${pending || !draft.trim() ? 'disabled' : ''}>${icon('composer-send')}</button></div></div>
+      <div class="input-shell">${options.quickFileAction ? '' : contextChip(chat.context)}<div class="input-row"><div class="input-text"><textarea id="composer-input" rows="1" placeholder="${chat.pending === 'exercise' ? 'Напишите ваш ответ' : 'Написать сообщение'}">${escape(draft)}</textarea><div aria-hidden="true" class="input-scrollbar" hidden><div></div></div></div><button type="submit" class="button square send" aria-label="Отправить" title="Отправить" ${pending || !draft.trim() ? 'disabled' : ''}>${icon('composer-send')}</button></div></div>
     </form></footer>
   </aside>`;
 }

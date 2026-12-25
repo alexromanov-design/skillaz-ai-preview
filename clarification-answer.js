@@ -1,4 +1,4 @@
-import { returnsSearchReply, searchReply } from './model.js?v=entries-1';
+import { returnsSearchReply, searchReply } from './model.js?v=file-2';
 
 export function answer(text) {
   if (/переговор/i.test(text)) return searchReply('обучение по переговорам');
