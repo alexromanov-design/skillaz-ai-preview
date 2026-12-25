@@ -1,6 +1,6 @@
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { materials } from './model.js?v=pick-1';
-import { documents, sourceBody, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=targets-1';
+import { materials } from './model.js?v=tutor-2';
+import { documents, sourceBody, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=tutor-2';
 
 export const requests = {
   summary: ['Перескажи кратко', 'Перескажи кратко эту статью'],
@@ -144,7 +144,7 @@ function articleSections(id, source) {
   if (materials[id].sections) {
     return materials[id].sections.map(([title, body]) => '<h3>' + escape(title) + '</h3><p>' + escape(body) + '</p>').join('');
   }
-  const quote = source && excerpt(id, source === 'source-missing' ? 2 : undefined);
+  const quote = source && excerpt(id, source === 'source-missing' ? 2 : source === 'source-amount' ? 'amount' : undefined);
   const result = source === 'result-fragment';
   const highlight = line => !result && line === quote ? '<mark>' + line + '</mark>' : line;
   return documents[id].pages[0].map(([heading,...copy],i) => {
@@ -176,7 +176,7 @@ export const returns = ['overview','details','test','lesson','assignment','compa
 export const duration = [13,8,10,15,25,12,18,14,30,30,5];
 export const feedback = ['intro','feedback','quiz','sbi','task','sbiQuiz','criticism','mistakes','roleplay','recap','final'];
 const extraLessons = ['coursefile','returnsMemo','webinar','audio','scorm'];
-export const isPlayer = page => feedback.includes(page) || returns.includes(page) || extraLessons.includes(page) || page === 'followup';
+export const isPlayer = page => feedback.includes(page) || returns.includes(page) || extraLessons.includes(page) || ['followup','talkVideo'].includes(page);
 export const blocked = page => isPlayer(page) && ['Тест','Задание','Опрос'].includes(materials[page].type);
 
 function feedbackArticle(source) {
@@ -199,10 +199,10 @@ function feedbackArticle(source) {
 
 export function player(page, {source}) {
   const team = feedback.includes(page);
-  const client = page === 'followup';
+  const client = ['followup','talkVideo'].includes(page);
   const course = client ? 'negotiation' : team ? 'feedbackCourse' : 'course';
   const extra = extraLessons.includes(page);
-  const outline = client ? ['followup'] : team ? feedback : extra ? [...returns, page] : returns;
+  const outline = client ? ['talkVideo','followup'] : team ? feedback : extra ? [...returns, page] : returns;
   const index = outline.indexOf(page);
   const completed = team ? 1 : 0;
   const times = team ? [12,8,10,15,25,12,18,14,30,5,10] : duration;

@@ -1,4 +1,4 @@
-import { cases, learningMaterials } from './recommendations.js?v=pick-1';
+import { cases, learningMaterials } from './recommendations.js?v=tutor-2';
 import { isReturnsMaterialExample } from './search-query.js';
 
 const returnsPath = ['Возвраты в магазине', 'Оформление возврата'];
@@ -36,6 +36,9 @@ export const materials = {
   test: { type: 'Тест', title: 'С чего начать возврат на кассе', icon: 'context-test', path: returnsPath, description: 'Проверка знаний по оформлению возвратов.' },
   survey: { type: 'Опрос', title: 'Какие ситуации на кассе остались непонятными?', icon: 'context-survey', path: returnsPath, description: 'Обратная связь о тренировке.' },
   assignment: { type: 'Задание', title: 'Найдите нужную покупку среди похожих операций', icon: 'context-assignment', path: returnsPath, description: 'Разберите пример возврата покупки без чека.' },
+  strategy: { type: 'Документ · PDF', icon: 'ds-element-file', title: 'Стратегия продуктовой команды.pdf',
+    description: 'Страница 1. Чтобы выпускать обновления быстрее и повысить их качество, команда сократит число согласований, автоматизирует рутинные задачи и учтёт обратную связь.', path: ['Продуктовая команда'], open: 'Открыть документ' },
+  talkVideo: { type: 'Видео', icon: 'ds-play', title: 'Как вести переговоры', description: 'Подготовка к встрече и работа с вопросами клиента.', open: 'Открыть видео' },
   negotiation: { type: 'Онлайн-курс', icon: 'ds-course', title: 'Основы переговоров с клиентами', description: 'Как подготовиться к встрече, узнать потребности клиента и договориться о следующем шаге.', open: 'Открыть курс' },
   negotiationProgram: { type: 'Программа курсов', icon: 'ds-element-book', title: 'Эффективные переговоры и работа с возражениями', description: 'От первого разговора до разбора сомнений клиента и согласования условий.', open: 'Открыть программу' },
   returnsMemo: { type: 'Файл курса', icon: 'ds-element-file', title: 'Памятка по возвратам.pdf', path: returnsPath, open: 'Открыть файл' },
@@ -277,7 +280,7 @@ export function intentFor(input, mode, pending, material, previous) {
   if (material === 'feedback' && /покажи два способа/.test(text)) return 'example';
   if (/^подбери мне обучение/.test(text)) return 'choose';
   if (/обязательное обучение/.test(text)) return 'results';
-  if (/^дай упражнение/.test(text)) return 'practice';
+  if (/^дай упражнение|попробую сам/.test(text)) return 'practice';
   if (/подсказ/.test(text) && pending === 'exercise') return 'hint';
   if (pending === 'exercise') return 'feedback';
   if (pending === 'topic') return /отказ|клиент/.test(text) ? 'practiceClient' : /возврат|чек|касс/.test(text) ? 'practiceReady' : 'practiceUnsupported';
@@ -340,6 +343,17 @@ export function answerSources(scenario) {
 export function loadingStatus(kind, chat, text = '') {
   const status = (text, glyph) => ({ role: 'assistant', loading: true, text, glyph });
   const thinking = status('Думаю');
+  const prepared = chat.example;
+  if (prepared?.kind && kind !== 'answer') {
+    if (prepared.immediate) return thinking;
+    if (prepared.waiting === 'bonus') return status('Ищу ответ', 'ds-search');
+    if (prepared.tutorMaterial && !chat.studied.has(prepared.tutorMaterial) && !prepared.exampleTopic) {
+      return status('Изучаю материал', 'ds-element-book');
+    }
+    if (kind === 'summary') return status('Готовлю пересказ', 'ds-article');
+    if (kind === 'example') return status('Подбираю пример', 'tutor-light-bulb');
+    return status('Готовлю объяснение', 'tutor-light-bulb');
+  }
   const readable = ['feedback', 'lesson', 'article', 'pdf', 'coursefile', 'kbfile', 'rules', 'longArticle', 'inventory', 'returnsMemo'].includes(chat.context);
   const learningFilter = kind === 'refinement' && text === 'learning';
   if (learningFilter || (['results', 'empty', 'errorDemo'].includes(kind) && isTrainingSearch(text))) {

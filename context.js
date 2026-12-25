@@ -1,6 +1,7 @@
-import { materials, returnsSearchReply, exercise } from './model.js?v=pick-1';
+import { materials, returnsSearchReply, exercise } from './model.js?v=tutor-2';
 
 export const contextIcons = {
+  strategy: 'file', talkVideo: 'video',
   feedbackGuide: 'article', interviewGuide: 'article', conflictGuide: 'article',
   interview: 'course', chinese: 'course', conflicts: 'course',
   followup: 'article', details: 'article', missing: 'article', feedbackCourse: 'course', service: 'program', sbi: 'article', mistakes: 'article', recap: 'article',
@@ -36,6 +37,8 @@ export function resolveLink(text, base) {
     return false;
   }
   const root = new URL('.', base);
+  // Ссылка из примера Figma сопоставляется локальной статье без сетевого запроса.
+  if (url.href === 'https://lnd.skillaz.ru/documents/all/12/article/348') return 'feedback';
   if (url.origin !== root.origin) return false;
   const isDocument = url.pathname === root.pathname + 'material.html';
   if (!isDocument && ![root.pathname, root.pathname + 'index.html'].includes(url.pathname)) return false;

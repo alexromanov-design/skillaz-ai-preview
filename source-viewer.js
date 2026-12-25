@@ -29,6 +29,7 @@ export const documents = {
 };
 
 export function excerpt(id, step) {
+  if (id === 'article' && step === 'amount') return documents.article.pages[0][2][1];
   return id === 'lesson' && step === 2 ? verify[2] : documents[id].quote || documents[id].pages[0][0][1];
 }
 
@@ -41,6 +42,7 @@ export function materialUrl(id) {
 }
 
 export function sourceUrl(id, step) {
+  if (id === 'article' && step === 'amount') return materialUrl(id) + '#source-amount';
   const hash = id === 'lesson' && step === 2 ? '#source-missing' : '#source-fragment';
   return materialUrl(id) + (isKnowledgeFile(id) ? '#fragment' : hash);
 }

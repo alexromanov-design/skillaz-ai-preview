@@ -1,4 +1,4 @@
-import { adaptationPrompts, prompts } from './model.js?v=pick-1';
+import { adaptationPrompts, prompts } from './model.js?v=tutor-2';
 
 export const demoGroups = [
   {
@@ -58,7 +58,7 @@ export const demoGroups = [
     scenarios: [
       ['tutor-start', 'Старт с контекстом', 'general', '', 'feedbackCourse'],
       ['tutor', 'Пересказать кратко', 'tutor', 'Перескажи статью кратко', 'feedback'],
-      ['explain', 'Объяснить проще', 'tutor', 'Объясни проще фразу «Отдели наблюдение от оценки»', 'feedback'],
+      ['explain', 'Объяснить проще', 'tutor', 'Объясни проще, что в статье сказано о трёх типах обратной связи', 'feedback'],
       ['understand', 'Разобраться в материале', 'tutor', 'Чем отличаются три типа обратной связи?', 'feedback'],
       ['example', 'Привести пример', 'tutor', 'Коллега прислал отчёт без итоговой суммы. Покажи два способа попросить его добавить её.', 'feedback'],
       ['recommendations', 'Подбор обучения', 'tutor', prompts.tutor]

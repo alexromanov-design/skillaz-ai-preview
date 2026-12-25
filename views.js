@@ -1,11 +1,11 @@
 import { desktopMenu } from './sidebar.js?v=tutor-1';
 import { teamPage } from './team.js?v=menu-1';
-import { contextIcons } from './context.js?v=pick-1';
-import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile } from './source-viewer.js?v=targets-1';
-import { materials } from './model.js?v=pick-1';
+import { contextIcons } from './context.js?v=tutor-2';
+import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile } from './source-viewer.js?v=tutor-2';
+import { materials } from './model.js?v=tutor-2';
 
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { collection, knowledge, player, isPlayer, blocked, isKnowledge, feedback, returns, duration } from './pages.js?v=pick-1';
+import { collection, knowledge, player, isPlayer, blocked, isKnowledge, feedback, returns, duration } from './pages.js?v=tutor-2';
 export { icon, button, escape };
 
 const nav = [
@@ -281,7 +281,7 @@ function sourceFooter(message, index) {
   const ids = message.ids;
   const label = ids.length === 1 ? '1 источник' : ids.length + (ids.length < 5 ? ' источника' : ' источников');
   return `<button type="button" class="source-toggle" popovertarget="sources-${index}">${icon('source-stack')}${label}</button>
-    <div id="sources-${index}" class="source-popover step-list all-sources" popover="auto">${ids.map(id => sourceLink(id, ids)).join('')}</div>`;
+    <div id="sources-${index}" class="source-popover step-list all-sources" popover="auto">${ids.map(id => sourceLink(id, ids, { step: message.fragment })).join('')}</div>`;
 }
 
 function contextLabel(id, unavailable = false) {
@@ -308,18 +308,28 @@ function userMessage(message, index) {
 
 function turn(message, animate, index) {
   if (message.role === 'user') return userMessage(message, index);
-  const wordCount = [message.title, message.text, ...(message.steps || [])]
+  const wordCount = [message.title, message.text, ...(message.steps || message.bullets || [])]
     .filter(Boolean).join(' ').match(/\S+/g)?.length || 0;
   const wordInterval = Math.min(62, Math.floor(2000 / Math.max(1, wordCount)));
   let wordIndex = 0;
   const revealText = text => animate
     ? escape(text).replace(/\S+/g, word => `<span class="reply-word" style="--reply-delay:${wordIndex++ * wordInterval}ms">${word}</span>`)
     : escape(text);
+  const richText = value => {
+    if (!message.kind) return revealText(value);
+    const emphasis = /(Наблюдение|Оценка|Если получилось хорошо|Если что-то пошло не так|Если хотите помочь коллеге вырасти|[0-9][0-9  ]*₽)/g;
+    return value.split(emphasis).map((part, i) => i % 2 ? `<strong>${revealText(part)}</strong>` : revealText(part)).join('');
+  };
   const renderParagraph = (paragraph, index) => {
-    const text = revealText(paragraph);
+    const text = richText(paragraph);
     if (message.paragraphStyles?.[index] === 'strong') return `<strong>${text}</strong>`;
     if (message.paragraphStyles?.[index] === 'em') return `<em>${text}</em>`;
     return text;
+  };
+  const renderBullet = line => {
+    const prefix = line.match(/^(Поддерживающая|Развивающая|Корректирующая|[^.]+[.](?= [А-Я]))/)?.[0];
+    if (!prefix) return '<li>' + revealText(line) + '</li>';
+    return `<li><strong>${revealText(prefix)}</strong>${revealText(line.slice(prefix.length))}</li>`;
   };
   const renderStep = (step, i) => {
     const first = animate ? step.match(/^\S+/)?.[0] || '' : '';
@@ -349,11 +359,18 @@ function turn(message, animate, index) {
   return `<div class="turn assistant" id="reply-${index}"${motionTiming}>
     ${message.title ? `<h3>${revealText(message.title)}</h3>` : ''}
     ${message.text ? `<p${message.loading ? ' class="wait" role="status"' : ''}>${message.loading && message.glyph ? icon(message.glyph, 'loading-icon') : ''}${message.loading ? `<span class="loading-label">${escape(message.text)}</span>` : message.text.split('\n\n').map(renderParagraph).join('</p><p>')}</p>` : ''}
+    ${message.bullets ? `<ul>${message.bullets.map(renderBullet).join('')}</ul>` : ''}
+    ${message.comparison ? message.comparison.map(([label, line], i) => `
+      <div ${revealBlock('tutor-card')}>
+        <strong><img alt="" src="assets/tutor-${i ? 'check' : 'cross'}.svg">${escape(label)}</strong>
+        <p>${escape(line)}</p>
+      </div>`).join('') : ''}
+    ${message.titleAfter ? `<strong ${revealBlock('conclusion')}>${escape(message.titleAfter)}</strong>` : ''}
     ${message.steps ? `<ol>${message.steps.map(renderStep).join('')}</ol>` : ''}
     ${!message.citations && message.ids ? `<div class="results${animate ? ' reveal-results' : ''}"${animate ? ` style="--first-card-delay:${firstCardDelay}ms"` : ''}>${message.compact ? '<h3>Источники</h3>' : ''}${visibleIds.map((id, cardIndex) => resultCard(id, message.compact, message.sourceLabel, message.materialExample, animate ? cardIndex : null, (message.clarification || message.showSearchNotes ? materialNotes : message.notes)?.[id])).join('')}</div>` : ''}
     ${message.after ? `<p ${revealBlock('recommendation-note')}>${message.emphasis
       ? message.after.split(message.emphasis).map(escape).join('<strong>' + escape(message.emphasis) + '</strong>')
-      : escape(message.after)}</p>` : ''}
+      : escape(message.after).replace(/^Важно[.]/, '<strong>Важно.</strong>')}</p>` : ''}
     ${message.options && !message.answered ? `<div ${revealBlock('clarification')}><div class="prompt-chips">${message.options.map((label, choice) => button(label, 'select-training:' + index + ':' + choice, { small: true })).join('')}</div></div>` : ''}
     ${message.clarification ? `<div ${revealBlock('result-followup')}>
       ${message.expanded ? '' : `<button type="button" class="show-results" data-action="show-results:${index}" aria-expanded="false">Показать все <span class="asset-mask" style="--glyph:url(assets/result-disclosure.svg)" aria-hidden="true"></span></button>`}

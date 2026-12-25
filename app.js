@@ -1,15 +1,16 @@
-import { recommend, cases, caseLabels } from './recommendations.js?v=pick-1';
+import { examples, tutorReply } from './tutor.js?v=tutor-2';
+import { recommend, cases, caseLabels } from './recommendations.js?v=tutor-2';
 import { setupSidebar } from './sidebar.js?v=tutor-1';
 import { setupTeam } from './team.js?v=menu-1';
-import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=pick-1';
-import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=pick-1';
+import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=tutor-2';
+import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=tutor-2';
 import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
-import { setFilePanel } from './source-viewer.js?v=targets-1';
+import { setFilePanel } from './source-viewer.js?v=tutor-2';
 import { setupSources } from './source-popovers.js?v=targets-1';
-import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=pick-1';
-import { searchReply, limitedReply, loadingStatus, answerSources, welcomeDrafts, exampleReply, unavailableContent, exercise, feedbackFor, intentFor, materials, returnsSearchReply } from './model.js?v=pick-1';
-import { panel, shell } from './views.js?v=pick-1';
+import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=tutor-2';
+import { searchReply, limitedReply, loadingStatus, answerSources, welcomeDrafts, exampleReply, unavailableContent, exercise, feedbackFor, intentFor, materials, returnsSearchReply } from './model.js?v=tutor-2';
+import { panel, shell } from './views.js?v=tutor-2';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -88,27 +89,29 @@ const pageNames = {
 };
 const currentDemo = () => params.get('scenario') || 'home-icon';
 
+const hasExamples = id => id === 'recommendations' || Object.hasOwn(examples, id);
+
 function syncPages() {
   const id = currentDemo();
-  const examples = id === 'recommendations';
-  const pages = examples ? Object.keys(cases) : scenarioPages(id);
-  const current = examples ? (Object.hasOwn(cases, params.get('case')) ? params.get('case') : 'start') : state.page;
+  const variants = id === 'recommendations' ? cases : examples[id];
+  const pages = variants ? Object.keys(variants) : scenarioPages(id);
+  const current = variants ? (Object.hasOwn(variants, params.get('case')) ? params.get('case') : 'start') : state.page;
   const hidden = !pages.includes(current);
   const control = document.querySelector('#page-control');
   control.hidden = hidden;
   if (pageField.dataset.scenario !== id) {
     pageField.dataset.scenario = id;
-    control.querySelector('span').textContent = examples ? 'Пример' : 'Страница';
-    pageField.setAttribute('aria-label', examples ? 'Пример подбора обучения' : 'Страница LMS');
+    control.querySelector('span').textContent = variants ? 'Пример' : 'Страница';
+    pageField.setAttribute('aria-label', variants ? (id === 'recommendations' ? 'Пример подбора обучения' : 'Пример диалога') : 'Страница LMS');
     pageField.replaceChildren(...pages.map(key => new Option(
-      examples ? caseLabels[key] : pageNames[key] || materials[key].type + ' · ' + materials[key].title, key
+      variants ? (id === 'recommendations' ? caseLabels[key] : variants[key][0]) : pageNames[key] || materials[key].type + ' · ' + materials[key].title, key
     )));
   }
   pageField.value = current;
   for (const [step, direction] of pageSteps) {
     step.hidden = hidden;
     step.disabled = !pages[pages.indexOf(current) + direction];
-    step.title = examples ? (direction < 0 ? 'Предыдущий пример' : 'Следующий пример')
+    step.title = variants ? (direction < 0 ? 'Предыдущий пример' : 'Следующий пример')
       : (direction < 0 ? 'Предыдущая страница' : 'Следующая страница');
     step.setAttribute('aria-label', step.title);
   }
@@ -297,7 +300,8 @@ function syncFileActions() {
 function replyText(message) {
   const cards = message.selection && message.ids ? message.ids.flatMap(id => [materials[id].title, message.notes?.[id]]) : [];
   return [message.title, message.text, ...(message.steps || []).map((step, i) => (i + 1) + '. ' + step),
-    ...cards, message.after].filter(Boolean).join('\n');
+    ...(message.bullets || []).map(line => '• ' + line),
+    ...(message.comparison || []).flat(), message.titleAfter, ...cards, message.after].filter(Boolean).join('\n');
 }
 
 function showReply() {
@@ -341,7 +345,7 @@ function documentsSummary(material) {
   return {steps, ids:[material], citations:[]};
 }
 
-function answerTutor(kind, material, text) {
+function answerTutor(kind, material) {
   if (!material) {
     say('Что хотите разобрать? Укажите тему или пришлите фрагмент материала.');
     return;
@@ -352,23 +356,7 @@ function answerTutor(kind, material, text) {
     return;
   }
   if (feedback.includes(material) || material === 'feedbackCourse') {
-    if (kind === 'summary' && material === 'feedback') {
-      say('', {steps: [
-        'Выбери цель разговора. Поддерживающая обратная связь помогает закрепить успех, корректирующая — изменить действие, развивающая — выбрать следующий шаг.',
-        'Опиши ситуацию, действие коллеги и его последствия. Говори о том, что заметил, без оценок личности.',
-        'Спроси, как коллега видит ситуацию. Договоритесь, что каждый из вас сделает в следующий раз.'
-      ]});
-    } else if (kind === 'understand') {
-      say('У каждого типа своя цель. Представь, что коллега прислал отчёт.', {steps: [
-        'Поддерживающая помогает закрепить удачное действие. «Ты вынес итоги в начало, и мы сразу увидели главное».',
-        'Корректирующая помогает исправить конкретный недочёт. «В таблице нет общей суммы. Добавишь её перед отправкой?»',
-        'Развивающая помогает освоить новый приём. «Давай в следующем отчёте попробуем показать динамику на графике».'
-      ]});
-    } else if (kind === 'explain' && /наблюдени|оценк/i.test(text)) {
-      say('Опиши то, что увидел или услышал. Представь, что эту ситуацию записала камера. Что было бы видно на записи?\n\n«Ты невнимательный» — оценка. «В отчёте нет итоговой суммы» — наблюдение. Во втором случае коллеге сразу понятно, что исправить.');
-    } else {
-      say(kind === 'summary' ? materials[material].description : 'Назови конкретный поступок, объясни, что из-за него произошло, и договорись с коллегой, что делать дальше.');
-    }
+    say(materials[material].description);
     return;
   }
   if (kind === 'summary') {
@@ -383,23 +371,18 @@ function answerTutor(kind, material, text) {
     say(materials.inventory.description);
     return;
   }
-  if (['course', 'program'].includes(material)) {
-    say('Начните с поиска покупки, затем сверьте сумму и состав чека. Для практики можно разобрать ситуацию, когда покупатель потерял чек.');
-  } else {
-    const explanation = {
-      article: 'Откройте журнал продаж на кассе и найдите покупку. Отметьте товары, которые клиент хочет вернуть, и проверьте итоговую сумму.',
-      coursefile: 'Сначала уточните дату покупки. Если клиент её не помнит, спросите, в какие дни он мог быть в магазине.',
-      kbfile: 'Сначала спросите, когда покупатель был в магазине. Если он не помнит точную дату, уточните примерный период. Найдите покупку в журнале продаж и сверьте товар и сумму. Если запись не нашлась, позовите старшего кассира.',
-      pdf: 'Найдите покупку по дате и сумме. Если совпало несколько чеков, уточните, что ещё купил клиент. Сверьте товары в чеке и проверьте сумму возврата с учётом скидок.'
-    };
-    say(explanation[material] || 'Спросите дату покупки и найдите запись в кассе. Если записей несколько, сверьте сумму или товар.');
-  }
+  const explanation = {
+    coursefile: 'Сначала уточните дату покупки. Если клиент её не помнит, спросите, в какие дни он мог быть в магазине.',
+    kbfile: 'Сначала спросите, когда покупатель был в магазине. Если он не помнит точную дату, уточните примерный период. Найдите покупку в журнале продаж и сверьте товар и сумму. Если запись не нашлась, позовите старшего кассира.',
+    pdf: 'Найдите покупку по дате и сумме. Если совпало несколько чеков, уточните, что ещё купил клиент. Сверьте товары в чеке и проверьте сумму возврата с учётом скидок.'
+  };
+  say(explanation[material] || 'Спросите дату покупки и найдите запись в кассе. Если записей несколько, сверьте сумму или товар.');
 }
 
 function reply(kind, text, material = state.chat.context) {
   const chat = state.chat;
   if (material === false) {
-    say('Не удалось открыть материал по ссылке. Пришлите другую ссылку или опишите тему упражнения.');
+    say('Не удалось открыть материал по ссылке. Пришлите другую ссылку или пришлите нужный фрагмент текста.');
     return;
   }
   const unavailable = unavailableContent(material);
@@ -446,7 +429,7 @@ function reply(kind, text, material = state.chat.context) {
     case 'summary':
     case 'understand':
     case 'explain':
-      answerTutor(kind, material, text);
+      answerTutor(kind, material);
       break;
     case 'practice':
       chat.attempt = 0;
@@ -527,6 +510,7 @@ async function requestReply(kind, text, material = state.chat.context, prepared)
     say('Поиск временно недоступен. Можно повторить запрос.', { title: 'Не удалось выполнить поиск', actions: [['Повторить запрос', 'retry']] });
   } else {
     chat.retry = null;
+    if (prepared?.tutorMaterial) chat.studied.add(prepared.tutorMaterial);
     if (prepared) say(prepared.text || '', prepared);
     else reply(kind, text, request.material);
   }
@@ -566,6 +550,17 @@ function submit(value, forced, keepDraft = false) {
   }
   const link = resolveLink(text, location.href);
   const material = link ?? chat.context;
+  const prepared = tutorReply(text, chat.context, previous, link, forced);
+  if (prepared) {
+    chat.pending = null;
+    user(text);
+    if (!keepDraft) state.draft = '';
+    if (prepared.immediate) {
+      say(prepared.text, prepared);
+      showReply();
+    } else requestReply(prepared.kind, text, prepared.tutorMaterial ?? material, prepared);
+    return;
+  }
   const followUp = /а если чека нет/i.test(text) && chat.messages.some(turn => turn.steps || /возврат/i.test(turn.text));
   const linkIntent = link === undefined ? null : /упражнен|потренир/i.test(text) ? 'practice' : 'explain';
   const intent = intentFor(query, chat.mode, chat.pending, material, previous);
@@ -884,7 +879,7 @@ window.addEventListener('pagehide', () => {
 
 const hashPage = location.hash.slice(1);
 if (!previewFile && screens.includes(hashPage)) state.page = hashPage;
-if (['result-fragment','source-fragment','source-missing'].includes(hashPage) && materials[state.page]) state.source = hashPage;
+if (['result-fragment','source-fragment','source-missing','source-amount'].includes(hashPage) && materials[state.page]) state.source = hashPage;
 updateHistory();
 render();
 
@@ -940,7 +935,11 @@ function startDemo(id) {
   renderedPage = null;
   state.sort = state.list = false;
   document.querySelector('#announce').textContent = '';
-  const [mode, question, context, welcomeGroup] = demos[id];
+  const [mode, initialQuestion, initialContext, welcomeGroup] = demos[id];
+  const variant = params.get('case');
+  const variants = examples[id];
+  const entry = variants && Object.hasOwn(variants, variant) ? variants[variant] : variants?.start;
+  const [, context, question = initialQuestion, next] = entry || [null, initialContext];
   if (mode === 'home') {
     const requested = location.hash.slice(1) || params.get('screen');
     state.page = entryPage(id, requested);
@@ -958,7 +957,8 @@ function startDemo(id) {
     return;
   }
   const explicit = params.get('screen');
-  if (scenarioPages(id).includes(explicit)) state.page = explicit;
+  if (entry) state.page = context || 'home';
+  else if (scenarioPages(id).includes(explicit)) state.page = explicit;
   else if (id === 'context-description' && explicit === 'scorm') state.page = explicit;
   else if (context) state.page = context;
   else if (screens.includes(params.get('screen'))) state.page = params.get('screen');
@@ -972,8 +972,13 @@ function startDemo(id) {
   }
   if (id === 'context-history' && params.get('message') === 'long') state.page = 'longArticle';
   openEntry(mode, context, contextDraft(id, location.href), welcomeGroup, id);
-  const variant = params.get('case');
-  if (id === 'recommendations' && Object.hasOwn(cases, variant)) submit(cases[variant]);
+  if (next) {
+    const first = tutorReply(question, context);
+    user(question);
+    say(first.text || '', first);
+    if (first.tutorMaterial) state.chat.studied.add(first.tutorMaterial);
+    submit(next);
+  } else if (id === 'recommendations' && Object.hasOwn(cases, variant)) submit(cases[variant]);
   else if (question) submit(question);
 }
 
@@ -1000,12 +1005,12 @@ sectionField.addEventListener('change', () => {
 scenarioField.addEventListener('change', () => openDemo(scenarioField.value));
 for (const [step, direction] of pageSteps) {
   step.addEventListener('click', () => {
-    if (currentDemo() === 'recommendations') openDemo('recommendations', pageField.options[pageField.selectedIndex + direction].value);
+    if (hasExamples(currentDemo())) openDemo(currentDemo(), pageField.options[pageField.selectedIndex + direction].value);
     else showPage(adjacentPage(currentDemo(), state.page, direction));
   });
 }
 pageField.addEventListener('change', () => {
-  if (currentDemo() === 'recommendations') openDemo('recommendations', pageField.value);
+  if (hasExamples(currentDemo())) openDemo(currentDemo(), pageField.value);
   else showPage(pageField.value);
 });
 syncToolbar(scenario);

@@ -153,9 +153,9 @@ export function recommend(input, chat, available = () => true) {
   const limit = text.match(/(?:до |не (?:более|дольше) |за |есть |только )?(\d+)\s*мин/);
   const level = /посложнее|продвинут/.test(text) ? 'advanced' : /попроще|начинающ/.test(text) ? 'basic' : null;
   const change = format || limit || level;
-  const selected = previous?.options?.some(label => label.toLowerCase() === text);
+  const selected = last && previous.options?.some(label => label.toLowerCase() === text);
   const personalGoal = /чтобы (научиться|освоить|улучшить)|мне (поможет|подойдёт)/.test(text);
-  const newTask = /^(найди|поищи|собери|объясни|перескажи|приведи|дай упражнение|потренир|как |что у нас есть)/.test(text);
+  const newTask = /^(найди|поищи|собери|объясни|перескажи|приведи|дай упражнение|давай я попробую|потренир|как |что у нас есть)/.test(text);
   const explicitSearch = /^(покажи|подбери).*(курсы по|материалы по|инструкцию|чек.?лист)/.test(text) && !/ещ[её]|други/.test(text);
   if (!goalLink && !selected) {
     if (/^покажи (на |пример|рабочий|ещ[её] пример|два способа)/.test(text)) return;
