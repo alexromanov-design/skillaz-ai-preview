@@ -1,5 +1,5 @@
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { materials } from './model.js?v=tutor-1';
+import { materials } from './model.js?v=pick-1';
 import { documents, sourceBody, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=targets-1';
 
 export const requests = {
@@ -130,7 +130,7 @@ export function collection(page, options) {
   </div>`;
 }
 
-const articles = ['article','rules','inventory','longArticle'];
+const articles = ['article','rules','inventory','longArticle', ...Object.keys(materials).filter(id => materials[id].sections)];
 export { isKnowledgeFile };
 const fileTitle = id => id === 'pdf' ? materials[id].title + '.pdf' : materials[id].title;
 function knowledgeLink(id, label = fileTitle(id)) {
@@ -141,6 +141,9 @@ function knowledgeLink(id, label = fileTitle(id)) {
 }
 export const isKnowledge = page => page === 'library' || articles.includes(page);
 function articleSections(id, source) {
+  if (materials[id].sections) {
+    return materials[id].sections.map(([title, body]) => '<h3>' + escape(title) + '</h3><p>' + escape(body) + '</p>').join('');
+  }
   const quote = source && excerpt(id, source === 'source-missing' ? 2 : undefined);
   const result = source === 'result-fragment';
   const highlight = line => !result && line === quote ? '<mark>' + line + '</mark>' : line;
@@ -149,7 +152,7 @@ function articleSections(id, source) {
     return `<h3${anchor}>${i+1}. ${heading}</h3><p>${copy.map(highlight).join(' ')}</p>`;
   }).join('');
 }
-export function knowledge(page, {query, source}) {
+export function knowledge(page, {query = '', source}) {
   const library = page === 'library';
   const ids = [...articles,...knowledgeFiles].filter(id => fileTitle(id).toLowerCase().includes(query.toLowerCase()));
   const heading = library ? query ? 'Результаты поиска' : 'Все материалы' : materials[page].title;

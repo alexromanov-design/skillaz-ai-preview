@@ -1,11 +1,11 @@
 import { desktopMenu } from './sidebar.js?v=tutor-1';
 import { teamPage } from './team.js?v=menu-1';
-import { contextIcons } from './context.js?v=tutor-1';
+import { contextIcons } from './context.js?v=pick-1';
 import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile } from './source-viewer.js?v=targets-1';
-import { materials } from './model.js?v=welcome-1';
+import { materials } from './model.js?v=pick-1';
 
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { collection, knowledge, player, isPlayer, blocked, isKnowledge, feedback, returns, duration } from './pages.js?v=tutor-1';
+import { collection, knowledge, player, isPlayer, blocked, isKnowledge, feedback, returns, duration } from './pages.js?v=pick-1';
 export { icon, button, escape };
 
 const nav = [
@@ -127,13 +127,14 @@ function materialPath(path) {
 
 function reader(page, fromList) {
   const material = materials[page];
-  if (page === 'negotiation' || page === 'negotiationProgram') {
+  const lessons = material.lessons || ['Подготовка к встрече','Вопросы клиенту','Фиксация договорённостей'];
+  if (page === 'negotiation' || page === 'negotiationProgram' || material.lessons) {
     return `<div class="page-content detail">
       <div>${button('Назад','page:' + (fromList || 'catalog'),{ variant:'tertiary', glyph:'ds-arrow-left' })}</div>
       <div class="course-detail-grid"><section class="course-main">
       <h1>${material.title}</h1><p class="card-meta">${material.type}</p><p class="intro">${material.description}</p>
-      <h2>Содержание</h2>${page === 'negotiationProgram' ? button(materials.negotiation.title, 'page:negotiation') : '<ol><li>Подготовка к встрече</li><li>Вопросы клиенту</li><li>Фиксация договорённостей</li></ol>'}
-    </section><aside class="course-summary"><img class="course-detail-cover" src="assets/${materialCovers[page]}" alt=""></aside></div></div>`;
+      <h2>Содержание</h2>${page === 'negotiationProgram' ? button(materials.negotiation.title, 'page:negotiation') : '<ol>' + lessons.map(title => '<li>' + escape(title) + '</li>').join('') + '</ol>'}
+    </section><aside class="course-summary"><img class="course-detail-cover" src="assets/${material.cover || materialCovers[page]}" alt=""></aside></div></div>`;
   }
   const coursePage = page === 'training';
   return `<div class="page-content detail">
@@ -204,7 +205,7 @@ function materialLink(id, href = materialUrl(id)) {
 
 function resultCard(id, compact, sourceLabel, materialExample, revealIndex = null, note) {
   const item = materials[id];
-  const cover = materialCovers[id];
+  const cover = item.cover || materialCovers[id];
   const action = sourceLabel || item.open || 'Открыть материал';
   const type = {
     course: 'Онлайн-курс', program: 'Программа курсов', kbfile: 'Файл базы знаний', pdf: 'Файл базы знаний',
@@ -212,7 +213,7 @@ function resultCard(id, compact, sourceLabel, materialExample, revealIndex = nul
   }[id] || item.type;
   const isCourseElement = ['returnsMemo', 'coursefile', 'lesson', 'video', 'audio', 'scorm', 'webinar'].includes(id);
   const label = isCourseElement ? type + (id === 'lesson' ? '' : ' курса') + ' «' + materials.course.title + '»' : type;
-  const path = id === 'pdf' && !compact ? item.path.slice(1, -1) : ['rules', 'article', 'kbfile', 'inventory'].includes(id) || compact ? item.path : undefined;
+  const path = id === 'pdf' && !compact ? item.path.slice(1, -1) : ['rules', 'article', 'kbfile', 'inventory'].includes(id) || item.sections || compact ? item.path : undefined;
   // Подпись и переход используют один и тот же фрагмент документа.
   const fragment = note?.fragment ?? (note || materialExample ? '' : compact
     ? id === 'lesson' ? 'Фрагмент «Журнал продаж»' : ''
@@ -222,7 +223,7 @@ function resultCard(id, compact, sourceLabel, materialExample, revealIndex = nul
     ? (page ? 'На стр. ' + page + ' — ' : '') + fragment
     : note ?? (materialExample || compact ? '' : item.description);
   const href = materialUrl(id) + (fragment ? '#result-fragment' : '');
-  const glyph = materialGlyphs[id];
+  const glyph = item.sections ? 'result-text-lines' : materialGlyphs[id];
   return `<article class="result"${revealIndex === null ? '' : ` style="--card-order:${revealIndex}"`}>
     <a class="material-card ${id === 'article' ? 'material-card-article' : ''}" ${materialLink(id, href)}>
       <span class="material-visual ${cover ? 'has-cover' : ''}">
@@ -232,7 +233,7 @@ function resultCard(id, compact, sourceLabel, materialExample, revealIndex = nul
       <div class="material-copy">
         <h3>${escape(item.title)}${id === 'pdf' ? '.pdf' : ''}</h3>
         ${caption ? `<p class="material-note">${escape(caption)}</p>` : ''}
-        <p class="material-type">${['course', 'negotiation'].includes(id) ? '<img class="material-course-icon" src="assets/material-course.svg" alt="">' : ['program', 'negotiationProgram'].includes(id) ? '<span class="asset-mask" style="--glyph:url(assets/result-program-type.svg)" aria-hidden="true"></span>' : ''}${escape(label)}</p>
+        <p class="material-type">${['course', 'negotiation'].includes(id) || item.type === 'Онлайн-курс' ? '<img class="material-course-icon" src="assets/material-course.svg" alt="">' : ['program', 'negotiationProgram'].includes(id) ? '<span class="asset-mask" style="--glyph:url(assets/result-program-type.svg)" aria-hidden="true"></span>' : ''}${escape(label)}</p>
         ${materialPath(path)}
       </div>
       <img class="material-arrow" src="assets/material-arrow.svg" alt="">
@@ -350,6 +351,10 @@ function turn(message, animate, index) {
     ${message.text ? `<p${message.loading ? ' class="wait" role="status"' : ''}>${message.loading && message.glyph ? icon(message.glyph, 'loading-icon') : ''}${message.loading ? `<span class="loading-label">${escape(message.text)}</span>` : message.text.split('\n\n').map(renderParagraph).join('</p><p>')}</p>` : ''}
     ${message.steps ? `<ol>${message.steps.map(renderStep).join('')}</ol>` : ''}
     ${!message.citations && message.ids ? `<div class="results${animate ? ' reveal-results' : ''}"${animate ? ` style="--first-card-delay:${firstCardDelay}ms"` : ''}>${message.compact ? '<h3>Источники</h3>' : ''}${visibleIds.map((id, cardIndex) => resultCard(id, message.compact, message.sourceLabel, message.materialExample, animate ? cardIndex : null, (message.clarification || message.showSearchNotes ? materialNotes : message.notes)?.[id])).join('')}</div>` : ''}
+    ${message.after ? `<p ${revealBlock('recommendation-note')}>${message.emphasis
+      ? message.after.split(message.emphasis).map(escape).join('<strong>' + escape(message.emphasis) + '</strong>')
+      : escape(message.after)}</p>` : ''}
+    ${message.options && !message.answered ? `<div ${revealBlock('clarification')}><div class="prompt-chips">${message.options.map((label, choice) => button(label, 'select-training:' + index + ':' + choice, { small: true })).join('')}</div></div>` : ''}
     ${message.clarification ? `<div ${revealBlock('result-followup')}>
       ${message.expanded ? '' : `<button type="button" class="show-results" data-action="show-results:${index}" aria-expanded="false">Показать все <span class="asset-mask" style="--glyph:url(assets/result-disclosure.svg)" aria-hidden="true"></span></button>`}
       <div class="clarification"><p>Что ближе к вашей задаче?</p>

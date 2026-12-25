@@ -1,4 +1,4 @@
-import { adaptationPrompts, prompts } from './model.js?v=tutor-1';
+import { adaptationPrompts, prompts } from './model.js?v=pick-1';
 
 export const demoGroups = [
   {

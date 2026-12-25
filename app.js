@@ -1,14 +1,15 @@
+import { recommend, cases, caseLabels } from './recommendations.js?v=pick-1';
 import { setupSidebar } from './sidebar.js?v=tutor-1';
 import { setupTeam } from './team.js?v=menu-1';
-import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=tutor-1';
-import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=tutor-1';
+import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=pick-1';
+import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=pick-1';
 import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
 import { setFilePanel } from './source-viewer.js?v=targets-1';
 import { setupSources } from './source-popovers.js?v=targets-1';
-import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=tutor-1';
-import { searchReply, limitedReply, loadingStatus, answerSources, welcomeDrafts, exampleReply, unavailableContent, exercise, feedbackFor, intentFor, materials, returnsSearchReply } from './model.js?v=topic-1';
-import { panel, shell } from './views.js?v=welcome-1';
+import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=pick-1';
+import { searchReply, limitedReply, loadingStatus, answerSources, welcomeDrafts, exampleReply, unavailableContent, exercise, feedbackFor, intentFor, materials, returnsSearchReply } from './model.js?v=pick-1';
+import { panel, shell } from './views.js?v=pick-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -89,19 +90,27 @@ const currentDemo = () => params.get('scenario') || 'home-icon';
 
 function syncPages() {
   const id = currentDemo();
-  const pages = scenarioPages(id);
-  const hidden = !pages.includes(state.page);
-  document.querySelector('#page-control').hidden = hidden;
+  const examples = id === 'recommendations';
+  const pages = examples ? Object.keys(cases) : scenarioPages(id);
+  const current = examples ? (Object.hasOwn(cases, params.get('case')) ? params.get('case') : 'start') : state.page;
+  const hidden = !pages.includes(current);
+  const control = document.querySelector('#page-control');
+  control.hidden = hidden;
   if (pageField.dataset.scenario !== id) {
     pageField.dataset.scenario = id;
+    control.querySelector('span').textContent = examples ? 'Пример' : 'Страница';
+    pageField.setAttribute('aria-label', examples ? 'Пример подбора обучения' : 'Страница LMS');
     pageField.replaceChildren(...pages.map(key => new Option(
-      pageNames[key] || materials[key].type + ' · ' + materials[key].title, key
+      examples ? caseLabels[key] : pageNames[key] || materials[key].type + ' · ' + materials[key].title, key
     )));
   }
-  pageField.value = state.page;
+  pageField.value = current;
   for (const [step, direction] of pageSteps) {
     step.hidden = hidden;
-    step.disabled = !adjacentPage(id, state.page, direction);
+    step.disabled = !pages[pages.indexOf(current) + direction];
+    step.title = examples ? (direction < 0 ? 'Предыдущий пример' : 'Следующий пример')
+      : (direction < 0 ? 'Предыдущая страница' : 'Следующая страница');
+    step.setAttribute('aria-label', step.title);
   }
 }
 
@@ -285,6 +294,12 @@ function syncFileActions() {
   }
 }
 
+function replyText(message) {
+  const cards = message.selection && message.ids ? message.ids.flatMap(id => [materials[id].title, message.notes?.[id]]) : [];
+  return [message.title, message.text, ...(message.steps || []).map((step, i) => (i + 1) + '. ' + step),
+    ...cards, message.after].filter(Boolean).join('\n');
+}
+
 function showReply() {
   syncFileActions();
   if (fileChat && !fileChat.dialog.classList.contains('with-chat')) {
@@ -294,7 +309,7 @@ function showReply() {
   if (!state.open && !fileChat) return;
   render({ scroll: true, focus: true, animateReply: true });
   const message = state.chat.messages.at(-1);
-  document.querySelector('#announce').textContent = message ? [message.title, message.text, ...(message.steps || [])].filter(Boolean).join('. ') : '';
+  document.querySelector('#announce').textContent = message ? replyText(message) : '';
 }
 
 function practiceQuestion() {
@@ -332,6 +347,10 @@ function answerTutor(kind, material, text) {
     return;
   }
   state.chat.studied.add(material);
+  if (materials[material].sections || materials[material].lessons) {
+    say(materials[material].description);
+    return;
+  }
   if (feedback.includes(material) || material === 'feedbackCourse') {
     if (kind === 'summary' && material === 'feedback') {
       say('', {steps: [
@@ -424,29 +443,6 @@ function reply(kind, text, material = state.chat.context) {
     case 'vague':
       say('Опишите ситуацию чуть подробнее. Что произошло и что вам нужно сделать?');
       break;
-    case 'choose':
-      chat.pending = 'choice';
-      say('Чему вы хотите научиться? Напишите тему или выберите, что сейчас пригодится в работе.', {
-        actions:[['Работать с возвратами','choose:returns'],['Вести переговоры','choose:sales'],['Давать обратную связь','choose:team']]
-      });
-      break;
-    case 'choice': {
-      chat.pending = null;
-      const result = /обратн|фидбек/i.test(text) ? {text:'Начните с курса об обратной связи.', ids:['feedbackCourse']}
-        : searchReply('Найди обучение по теме ' + text);
-      say(result.text,result);
-      break;
-    }
-    case 'goal':
-      chat.pending = 'goal';
-      say('Какой результат вам сейчас важнее: научиться выяснять причину отказа или подобрать ответ на уже известное возражение?', {
-        actions: [['Выяснять причину отказа', 'goal:cause'], ['Отвечать на возражения', 'goal:response']]
-      });
-      break;
-    case 'recommend':
-      chat.pending = null;
-      say(/возражен/.test(text) ? 'Начните с уточнения причины возражения. Затем попробуйте сформулировать ответ с учётом того, что важно клиенту.' : 'Начните с первого модуля программы, затем разберите примеры вопросов в статье.', { ids: ['negotiationProgram', 'followup'] });
-      break;
     case 'summary':
     case 'understand':
     case 'explain':
@@ -508,12 +504,12 @@ function reply(kind, text, material = state.chat.context) {
   }
 }
 
-async function requestReply(kind, text, material = state.chat.context, example) {
+async function requestReply(kind, text, material = state.chat.context, prepared) {
   if (state.request) return;
   const chat = state.chat;
-  const request = { kind, text, material, example };
+  const request = { kind, text, material, prepared };
   state.request = request;
-  const loading = loadingStatus(kind, { ...chat, context: material, example }, text);
+  const loading = loadingStatus(kind, { ...chat, context: material, example: prepared }, text);
   showReply();
   const result = new Promise(resolve => setTimeout(resolve, searchLatency));
   await showSearchWhenReady(result, () => {
@@ -531,7 +527,7 @@ async function requestReply(kind, text, material = state.chat.context, example) 
     say('Поиск временно недоступен. Можно повторить запрос.', { title: 'Не удалось выполнить поиск', actions: [['Повторить запрос', 'retry']] });
   } else {
     chat.retry = null;
-    if (example) say(example.text, example);
+    if (prepared) say(prepared.text || '', prepared);
     else reply(kind, text, request.material);
   }
   showReply();
@@ -559,6 +555,15 @@ function submit(value, forced, keepDraft = false) {
       return;
     }
   }
+  const selection = !forced && recommend(text, chat, id => Object.hasOwn(materials, id));
+  if (previous?.options) previous.answered = true;
+  if (selection) {
+    chat.pending = null;
+    user(text);
+    if (!keepDraft) state.draft = '';
+    requestReply(selection.ids ? 'recommend' : 'choose', text, chat.context, selection);
+    return;
+  }
   const link = resolveLink(text, location.href);
   const material = link ?? chat.context;
   const followUp = /а если чека нет/i.test(text) && chat.messages.some(turn => turn.steps || /возврат/i.test(turn.text));
@@ -567,7 +572,7 @@ function submit(value, forced, keepDraft = false) {
   const fileQuestion = intent !== 'example' && isKnowledgeFile(material) && !chat.pending &&
     /^(как|что|где|зачем|когда|почему|чем|расскажи|уточни|а если)/i.test(text);
   const kind = forced || linkIntent || (fileQuestion ? 'explain' :
-    chat.pending === 'choice' ? 'choice' : followUp ? 'answer' : intent);
+    followUp ? 'answer' : intent);
   if (['adaptation', 'results', 'summary', 'explain', 'understand', 'example', 'practice', 'answer'].includes(kind)) chat.pending = null;
   user(text);
   if (!keepDraft) state.draft = '';
@@ -620,7 +625,7 @@ app.addEventListener('click', event => {
     }
     case 'copy': {
       if (message?.role !== 'assistant') break;
-      const text = [message.title, message.text, ...(message.steps || []).map((step, i) => (i + 1) + '. ' + step)].filter(Boolean).join('\n');
+      const text = replyText(message);
       navigator.clipboard.writeText(text).then(() => {
         if (state.chat?.messages[Number(detail)] !== message) return;
         message.copied = true;
@@ -664,8 +669,8 @@ app.addEventListener('click', event => {
         control.title = 'Ссылка скопирована';
       }).catch(() => { control.title = 'Не удалось скопировать ссылку'; });
       break;
-    case 'choose':
-      submit(control.textContent.trim(), 'choice');
+    case 'select-training':
+      if (message === state.chat.messages.at(-1) && message.options?.[option]) submit(message.options[option]);
       break;
     case 'ask':
     case 'return':
@@ -695,7 +700,7 @@ app.addEventListener('click', event => {
       state.open = true;
       updateHistory();
       if (immediate) {
-        const [text,kind] = detail === 'recommend' ? ['Подбери мне обучение','choose'] : [requests[detail][1],detail];
+        const [text,kind] = detail === 'recommend' ? [cases.unknown] : [requests[detail][1],detail];
         submit(text,kind);
       } else {
         if (detail === 'query') {
@@ -738,7 +743,6 @@ app.addEventListener('click', event => {
       document.querySelector('#composer-input').focus({ preventScroll: true });
       break;
     }
-    case 'goal': submit(detail === 'cause' ? 'Хочу научиться выяснять причину отказа' : 'Хочу лучше отвечать на возражения', 'recommend'); break;
     case 'repeat': requestReply('repeat', ''); break;
     case 'finish':
       state.chat.pending = null;
@@ -746,7 +750,7 @@ app.addEventListener('click', event => {
       showReply();
       break;
     case 'retry':
-      if (state.chat.retry && !state.request) requestReply(state.chat.retry.kind, state.chat.retry.text, state.chat.retry.material, state.chat.retry.example);
+      if (state.chat.retry && !state.request) requestReply(state.chat.retry.kind, state.chat.retry.text, state.chat.retry.material, state.chat.retry.prepared);
       break;
     case 'focus': document.querySelector('#composer-input')?.focus(); break;
   }
@@ -825,10 +829,11 @@ app.addEventListener('submit', event => {
 window.addEventListener('popstate', event => {
   if (!event.state || !screens.includes(event.state.page)) return;
   const previous = params.get('scenario');
+  const previousCase = params.get('case');
   params = new URLSearchParams(location.search);
   syncDevice();
   const scenario = params.get('scenario');
-  if (previous !== scenario) {
+  if (previous !== scenario || previousCase !== params.get('case')) {
     syncToolbar(scenario);
     state.chat = null;
     state.request = null;
@@ -967,15 +972,18 @@ function startDemo(id) {
   }
   if (id === 'context-history' && params.get('message') === 'long') state.page = 'longArticle';
   openEntry(mode, context, contextDraft(id, location.href), welcomeGroup, id);
-  if (question) submit(question);
+  const variant = params.get('case');
+  if (id === 'recommendations' && Object.hasOwn(cases, variant)) submit(cases[variant]);
+  else if (question) submit(question);
 }
 
-function openDemo(id) {
+function openDemo(id, variant) {
   if (!Object.hasOwn(demos, id)) return;
   const url = new URL(location.href);
   url.hash = '';
-  for (const key of ['screen', 'draft', 'message']) url.searchParams.delete(key);
+  for (const key of ['screen', 'draft', 'message', 'case']) url.searchParams.delete(key);
   url.searchParams.set('scenario', id);
+  if (variant) url.searchParams.set('case', variant);
   params = url.searchParams;
   state.page = 'home';
   state.query = '';
@@ -991,9 +999,15 @@ sectionField.addEventListener('change', () => {
 });
 scenarioField.addEventListener('change', () => openDemo(scenarioField.value));
 for (const [step, direction] of pageSteps) {
-  step.addEventListener('click', () => showPage(adjacentPage(currentDemo(), state.page, direction)));
+  step.addEventListener('click', () => {
+    if (currentDemo() === 'recommendations') openDemo('recommendations', pageField.options[pageField.selectedIndex + direction].value);
+    else showPage(adjacentPage(currentDemo(), state.page, direction));
+  });
 }
-pageField.addEventListener('change', () => showPage(pageField.value));
+pageField.addEventListener('change', () => {
+  if (currentDemo() === 'recommendations') openDemo('recommendations', pageField.value);
+  else showPage(pageField.value);
+});
 syncToolbar(scenario);
 if (restored && !isKnowledgeFile(restored.page)) {
   const {chat, draft, open, source, page, query = '', catalog = {}, filtered, tab, sort, list} = restored;
@@ -1001,7 +1015,7 @@ if (restored && !isKnowledgeFile(restored.page)) {
   renderedPage = null;
   updateHistory();
   render({focus:state.open});
-  if (restored.request) requestReply(restored.request.kind, restored.request.text, restored.request.material, restored.request.example);
+  if (restored.request) requestReply(restored.request.kind, restored.request.text, restored.request.material, restored.request.prepared);
 } else if (params.has('scenario') && Object.hasOwn(demos, scenario)) startDemo(scenario);
 if (previewFile && state.page === 'library') {
   app.querySelector('.knowledge article [data-material-preview="' + previewFile + '"]')?.click();

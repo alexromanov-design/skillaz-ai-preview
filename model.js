@@ -1,3 +1,4 @@
+import { cases, learningMaterials } from './recommendations.js?v=pick-1';
 import { isReturnsMaterialExample } from './search-query.js';
 
 const returnsPath = ['Возвраты в магазине', 'Оформление возврата'];
@@ -6,6 +7,10 @@ const knowledgePath = ['База знаний', 'Продажи и касса'];
 const teamCourse = 'Эффективная обратная связь в команде: как давать и принимать фидбек';
 const element = (type, title, description, path = [teamCourse]) => ({ type, title, description, path, icon: 'ds-article', open: 'Открыть' });
 export const materials = {
+  ...Object.fromEntries(Object.entries(learningMaterials).map(([id, item]) => [id, {
+    ...item, type: item.lessons ? 'Онлайн-курс' : 'Статья базы знаний',
+    icon: item.lessons ? 'ds-course' : 'ds-article', open: 'Открыть'
+  }])),
   feedbackCourse: { type:'Онлайн-курс', icon:'ds-course', title:teamCourse, description:'Научись обсуждать результаты работы, давать обратную связь и договариваться с коллегами.', open:'Открыть курс' },
   service: { type:'Программа курсов', icon:'ds-element-book', title:'Работа с клиентами в магазине', description:'Как вести диалог с покупателем и оформлять возвраты.', open:'Открыть программу' },
   overview: element('Видео','Как проходит возврат в магазине','От обращения покупателя до выдачи чека возврата.',returnsPath),
@@ -74,6 +79,10 @@ function isTrainingSearch(text) {
 }
 
 export function searchReply(text, scope = 'all') {
+  if (/собеседован|кандидат/i.test(text)) {
+    const reading = /почитать|стать/i.test(text);
+    return { text: searchHeading(1, !reading), ids: [reading ? 'interviewGuide' : 'interview'], materialExample: true };
+  }
   if (/чек[ -]?лист кассира/i.test(text)) return { text: 'Нашёл подходящий файл.', ids: ['kbfile'], materialExample: true };
   if (/инвентаризац/i.test(text)) return { text: searchHeading(1), ids: ['inventory'], materialExample: true };
   if (isTrainingSearch(text)) return trainingReply(text);
@@ -123,7 +132,7 @@ export function returnsSearchReply(scope = 'all') {
 export const prompts = {
   results: 'Найди обучение по переговорам с клиентами',
   answer: 'Как оформить возврат без чека?',
-  tutor: 'Хочу лучше разбирать причины отказа клиентов',
+  tutor: cases.start,
   vague: 'Что делать?',
   limited: 'Как вернуть покупку из другого магазина?',
   empty: 'Найди инструкцию по настройке синтезатора'
@@ -253,6 +262,7 @@ export function exampleReply(text, material, previous) {
 export function intentFor(input, mode, pending, material, previous) {
   const text = input.toLowerCase();
   if (examplePrompt.test(text) || continuesExample(text, previous)) return 'example';
+  if (/собеседован|кандидат/.test(text) && /найди|покажи|почитать|подбери/.test(text)) return 'results';
   if (/чек[ -]?лист кассира/i.test(text) && /найди|покажи/.test(text)) return 'results';
   if (/синтезатор|космос|не существ/.test(text)) return 'empty';
   if (/ошибк|сбой/.test(text)) return 'errorDemo';
@@ -268,7 +278,6 @@ export function intentFor(input, mode, pending, material, previous) {
   if (/^подбери мне обучение/.test(text)) return 'choose';
   if (/обязательное обучение/.test(text)) return 'results';
   if (/^дай упражнение/.test(text)) return 'practice';
-  if (pending === 'goal') return 'recommend';
   if (/подсказ/.test(text) && pending === 'exercise') return 'hint';
   if (pending === 'exercise') return 'feedback';
   if (pending === 'topic') return /отказ|клиент/.test(text) ? 'practiceClient' : /возврат|чек|касс/.test(text) ? 'practiceReady' : 'practiceUnsupported';
@@ -276,13 +285,12 @@ export function intentFor(input, mode, pending, material, previous) {
   if (/объясни|проще/.test(text)) return 'explain';
   if (/покажи (рабочий )?пример/.test(text)) return 'example';
   if (/переговор/.test(text) && /обучени|курс|программ/.test(text)) return 'results';
-  if (/отказ|лучше разбираться|что изучить/.test(text)) return 'goal';
   if (/другого магазин|старше.*год/.test(text)) return 'limited';
   if (/без чека/.test(text) && !/найди|подбери|материал/.test(text)) return 'answer';
   if (/возврат|покупк|касс/.test(text)) return 'results';
   if (mode === 'adaptation') return 'adaptation';
   if (/^(что делать|что дальше|помоги|как это)[?.! ]*$/.test(text)) return 'vague';
-  if (mode === 'tutor') return 'goal';
+  if (mode === 'tutor') return 'vague';
   return 'empty';
 }
 
@@ -336,9 +344,6 @@ export function loadingStatus(kind, chat, text = '') {
   const learningFilter = kind === 'refinement' && text === 'learning';
   if (learningFilter || (['results', 'empty', 'errorDemo'].includes(kind) && isTrainingSearch(text))) {
     return status('Ищу обучение', 'ds-search');
-  }
-  if (kind === 'goal' && /(?:посоветуй|подбери|найди) обучение/i.test(text)) {
-    return status('Подбираю обучение', 'ds-course');
   }
   switch (kind) {
     case 'answer':
