@@ -1,11 +1,11 @@
-import { desktopMenu } from './sidebar.js?v=targets-1';
+import { desktopMenu } from './sidebar.js?v=tutor-1';
 import { teamPage } from './team.js?v=menu-1';
-import { contextIcons } from './context.js?v=file-2';
-import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile, sourceBody } from './source-viewer.js?v=targets-1';
-import { adaptationPrompts, materials, prompts } from './model.js?v=file-2';
+import { contextIcons } from './context.js?v=tutor-1';
+import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile } from './source-viewer.js?v=targets-1';
+import { adaptationPrompts, materials, prompts } from './model.js?v=tutor-1';
 
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=targets-1';
+import { collection, knowledge, player, isPlayer, blocked, isKnowledge, feedback, returns, duration } from './pages.js?v=tutor-1';
 export { icon, button, escape };
 
 const nav = [
@@ -82,10 +82,12 @@ function course(page, fromList) {
   const outline = ids => ids.map((id,i) => {
     const item = materials[id];
     const glyph = contextIcons[id] || ({'Задание':'assignment','Видео':'video','Тест':'test','Опрос':'survey'})[item.type] || 'article';
+    const completed = id === 'intro';
+    const locked = !isProgram && i > 0 && id !== 'feedback';
     const time = ids === returns ? ' · '+duration[i]+' мин' : '';
     return `<button class="learning-row" data-action="page:${id}"><span class="tile">${icon('context-'+glyph)}</span>
       <span class="grow">${item.title}<small class="meta">${item.type.replace(' курса','')}${time}</small></span>
-      ${i && !isProgram ? icon('player-lock') : ''}</button>`;
+      ${completed ? icon('player-check') : locked ? icon('player-lock') : ''}</button>`;
   }).join('');
   return `<div class="page-content detail">
     <div>${button('Назад', 'page:' + (fromList || (isProgram ? 'catalog' : 'track')), { variant: 'tertiary', glyph: 'ds-arrow-left' })}</div>
@@ -105,7 +107,7 @@ function course(page, fromList) {
       </section>
       <aside class="course-summary">
         <img class="course-detail-cover" src="assets/${team ? 'track-1.jpg' : isProgram ? 'track-0.jpg' : 'result-course-cover.png'}" alt="">
-        <div class="course-cta">${button('Начать обучение', 'page:'+(team ? 'feedback' : rows[0]), { variant: 'primary' })}
+        <div class="course-cta">${button(team ? 'Продолжить обучение' : 'Начать обучение', 'page:'+(team ? 'feedback' : rows[0]), { variant: 'primary' })}
         ${button('В избранное','favorite',{glyph:'favorite', iconOnly:true, pressed:false})}
         ${button('Скопировать ссылку','share',{glyph:'share-course', iconOnly:true})}</div>
         <dl><dt>Тип назначения</dt><dd>Обязательное</dd><dt>Дедлайн</dt><dd>—</dd></dl>
@@ -123,7 +125,7 @@ function materialPath(path) {
   return `<p class="meta material-path"><span class="sr-only">Расположение: </span>${crumbs}</p>`;
 }
 
-function reader(page, source, fromList) {
+function reader(page, fromList) {
   const material = materials[page];
   if (page === 'negotiation' || page === 'negotiationProgram') {
     return `<div class="page-content detail">
@@ -133,10 +135,7 @@ function reader(page, source, fromList) {
       <h2>Содержание</h2>${page === 'negotiationProgram' ? button(materials.negotiation.title, 'page:negotiation') : '<ol><li>Подготовка к встрече</li><li>Вопросы клиенту</li><li>Фиксация договорённостей</li></ol>'}
     </section><aside class="course-summary"><img class="course-detail-cover" src="assets/${materialCovers[page]}" alt=""></aside></div></div>`;
   }
-  const activity = page === 'training';
-  const coursePage = activity || ['returnsMemo', 'coursefile', 'webinar', 'audio'].includes(page);
-  const file = documents[page]?.page && !isKnowledgeFile(page);
-  const download = documents[page]?.download || page;
+  const coursePage = page === 'training';
   return `<div class="page-content detail">
     <div>${button(coursePage ? 'Назад к курсу' : 'Назад к базе знаний', coursePage ? 'page:course' : 'page:library', { variant: 'tertiary', glyph: 'ds-arrow-left' })}</div>
     <div class="section-header">
@@ -145,25 +144,24 @@ function reader(page, source, fromList) {
     <div class="reading">
       <h1>${material.title}</h1>
       <p class="meta reading-meta">${material.type}</p>
-      ${file ? `
-        <a class="button secondary" href="assets/${download}.pdf" download="${escape(material.title)}">${icon('ds-download')}Скачать файл</a>
-        <div class="course-document">${sourceBody(page, source || null)}</div>`
-        : `${['webinar','audio'].includes(page) ? `<div class="video-placeholder">${icon('ds-play')}<span>${material.title}</span></div>` : ''}
-        <p>${escape(material.description)}</p>`}
+      <p>${escape(material.description)}</p>
     </div>
   </div>`;
 }
 
 export function shell(page, options) {
-  const { panel, source, hasChat } = options;
-  if (isPlayer(page)) return player(page, options);
+  const { source, hasChat } = options;
+  const panel = blocked(page) ? null : options.panel;
   const showReturn = source && hasChat && !panel;
-  let body = page === 'adaptation' ? adaptationPage() : home();
-  if (page === 'team') body = teamPage();
-  if (['catalog', 'track'].includes(page)) body = collection(page, options);
-  if (isKnowledge(page)) body = knowledge(page, options);
-  if (['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = course(page, options.fromList);
-  if (materials[page] && !isKnowledge(page) && !['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = reader(page, source, options.fromList);
+  let body;
+  if (page === 'adaptation') body = adaptationPage();
+  else if (page === 'team') body = teamPage();
+  else if (['catalog', 'track'].includes(page)) body = collection(page, options);
+  else if (isKnowledge(page)) body = knowledge(page, options);
+  else if (['course', 'program', 'feedbackCourse', 'service'].includes(page)) body = course(page, options.fromList);
+  else if (isPlayer(page)) body = player(page, options);
+  else if (materials[page]) body = reader(page, options.fromList);
+  else body = home();
   return `<div class="layout ${panel ? 'panel-open' : ''}">
     ${desktopMenu(page, options.slim)}
     <div class="work">
@@ -171,7 +169,7 @@ export function shell(page, options) {
         <button class="brand mobile-brand" data-action="page:home" aria-label="Skillaz — главная"><img src="assets/mobile-mark.svg" alt=""><img src="assets/mobile-logo.svg" alt=""></button>
         <span class="portal">Портал <span class="chev"></span></span>
         <div class="header-actions">
-          ${showReturn ? button('К разговору в Skillaz AI', 'return', { glyph: 'ds-chat', variant: 'tertiary' }) : `<button class="button tertiary small ai-trigger" aria-label="Skillaz AI" data-action="entry:general" aria-expanded="${Boolean(panel)}" aria-controls="assistant-panel"><img src="assets/ai-trigger.svg" alt=""><span>Skillaz AI</span></button>`}
+          ${blocked(page) ? '' : showReturn ? button('К разговору в Skillaz AI', 'return', { glyph: 'ds-chat', variant: 'tertiary' }) : `<button class="button tertiary small ai-trigger" aria-label="Skillaz AI" data-action="entry:general" aria-expanded="${Boolean(panel)}" aria-controls="assistant-panel"><img src="assets/ai-trigger.svg" alt=""><span>Skillaz AI</span></button>`}
           <span class="notification"><img src="assets/bell.svg" alt="Уведомления"></span>
           <span class="profile"><img class="avatar" src="assets/avatar.jpg" alt=""><span>Виктория Миронова</span><span class="chev" aria-hidden="true"></span></span>
           <span class="mobile-burger">${icon('mobile-menu')}</span>

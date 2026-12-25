@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as navigation from './demo-scenarios.js';
 import * as pages from './pages.js';
+import { intentFor } from './model.js';
 import { shell } from './views.js';
 
 test('Переключатель ограничен задачей, стрелки останавливаются на границах', () => {
   const { scenarioPages, adjacentPage, entryPage } = navigation;
   assert.deepEqual(scenarioPages('home-icon'), ['home','track','catalog','library','course','program']);
   assert.deepEqual(scenarioPages('entry-search'), ['track','catalog','library']);
-  for (const id of ['entry-player','entry-article','entry-empty','general','practice','materials']) {
+  for (const id of ['entry-player','entry-article','entry-empty','general','understand','materials']) {
     assert.deepEqual(scenarioPages(id), []);
   }
   assert.equal(entryPage('entry-player','home'), 'feedback');
@@ -56,7 +57,19 @@ test('Из карточки курса можно вернуться в исхо
   assert.equal(navigation.entryPage('home-icon','article'), 'article');
 });
 
-test('Раздел Tutor сохраняет прежний адрес и сценарии', () => {
-  assert.equal(navigation.getDemoGroup('explain').label, 'Tutor');
-  assert.equal(navigation.getDemoGroup('practice').id, 'tutor');
+test('Тьютор открывает курс, четыре разбора статьи и подбор обучения', () => {
+  const group = navigation.getDemoGroup('tutor-start');
+  assert.equal(group.label, 'Тьютор');
+  assert.deepEqual(group.scenarios.map(([,label]) => label), [
+    'Старт с контекстом', 'Пересказать кратко', 'Объяснить проще',
+    'Разобраться в материале', 'Привести пример', 'Подбор обучения'
+  ]);
+  assert.deepEqual(navigation.demos['tutor-start'].slice(1,3), ['', 'feedbackCourse']);
+  const intents = group.scenarios.slice(1,5).map(([id,,mode,prompt,context]) => {
+    assert.equal(context, 'feedback');
+    assert.equal(navigation.getDemoGroup(id), group);
+    return intentFor(prompt, mode, null, context);
+  });
+  assert.deepEqual(intents, ['summary','explain','understand','example']);
+  assert.equal(navigation.adjacentDemo('example', 1), 'recommendations');
 });

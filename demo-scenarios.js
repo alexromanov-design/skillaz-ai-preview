@@ -1,4 +1,4 @@
-import { adaptationPrompts, prompts } from './model.js?v=file-2';
+import { adaptationPrompts, prompts } from './model.js?v=tutor-1';
 
 export const demoGroups = [
   {
@@ -54,16 +54,14 @@ export const demoGroups = [
   },
   {
     id: 'tutor',
-    label: 'Tutor',
+    label: 'Тьютор',
     scenarios: [
-      ['tutor-start', 'Старт', 'general', '', null, 'tutor'],
-      ['explain', 'Объяснение материала', 'tutor', 'Объясни проще', 'lesson'],
-      ['practice', 'Тренировка', 'tutor', 'Хочу потренироваться', 'lesson'],
-      ['recommendations', 'Подбор обучения', 'tutor', prompts.tutor],
-      ['tutor', 'Старт из материала', 'tutor', 'Перескажи кратко эту статью', 'lesson'],
-      ['course', 'Вход из курса', 'tutor', '', 'course'],
-      ['video', 'Вопрос по видео', 'tutor', 'Объясни проще', 'video'],
-      ['scorm', 'Вопрос по SCORM', 'tutor', 'Объясни проще', 'scorm']
+      ['tutor-start', 'Старт с контекстом', 'general', '', 'feedbackCourse'],
+      ['tutor', 'Пересказать кратко', 'tutor', 'Перескажи статью кратко', 'feedback'],
+      ['explain', 'Объяснить проще', 'tutor', 'Объясни проще фразу «Отдели наблюдение от оценки»', 'feedback'],
+      ['understand', 'Разобраться в материале', 'tutor', 'Чем отличаются три типа обратной связи?', 'feedback'],
+      ['example', 'Привести пример', 'tutor', 'Коллега прислал отчёт без итоговой суммы. Покажи два способа попросить его добавить её.', 'feedback'],
+      ['recommendations', 'Подбор обучения', 'tutor', prompts.tutor]
     ]
   },
   {

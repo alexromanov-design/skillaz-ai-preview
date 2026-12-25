@@ -145,7 +145,7 @@ export const exercise = {
   nextHint: 'Подумайте, какая деталь покупки поможет отличить одну операцию от другой.'
 };
 
-export function intentFor(input, mode, pending) {
+export function intentFor(input, mode, pending, material) {
   const text = input.toLowerCase();
   if (/чек[ -]?лист кассира/i.test(text) && /найди|покажи/.test(text)) return 'results';
   if (/синтезатор|космос|не существ/.test(text)) return 'empty';
@@ -157,6 +157,8 @@ export function intentFor(input, mode, pending) {
   if (/адаптаци/.test(text)) return 'adaptation';
   if (/^(объясни|поясни)/.test(text)) return 'explain';
   if (/^перескажи/.test(text)) return 'summary';
+  if (material === 'feedback' && /чем отлич|в ч[её]м разниц|разобраться/.test(text)) return 'understand';
+  if (material === 'feedback' && /покажи два способа/.test(text)) return 'example';
   if (/^приведи пример/.test(text)) return 'example';
   if (/^подбери мне обучение/.test(text)) return 'choose';
   if (/обязательное обучение/.test(text)) return 'results';
@@ -243,6 +245,7 @@ export function loadingStatus(kind, chat, text = '') {
     case 'empty':
       return status('Ищу материалы', 'ds-search');
     case 'summary':
+    case 'understand':
     case 'explain':
       return readable && !chat.studied.has(chat.context) ? status('Изучаю материал', 'ds-element-book') : thinking;
     case 'example':

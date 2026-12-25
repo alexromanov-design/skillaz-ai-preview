@@ -1,14 +1,14 @@
-import { setupSidebar } from './sidebar.js?v=targets-1';
+import { setupSidebar } from './sidebar.js?v=tutor-1';
 import { setupTeam } from './team.js?v=menu-1';
-import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=targets-1';
-import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=file-2';
+import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=tutor-1';
+import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=tutor-1';
 import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
 import { setFilePanel } from './source-viewer.js?v=targets-1';
 import { setupSources } from './source-popovers.js?v=targets-1';
-import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=file-2';
-import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=file-2';
-import { panel, shell } from './views.js?v=targets-1';
+import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=tutor-1';
+import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=tutor-1';
+import { panel, shell } from './views.js?v=tutor-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -17,6 +17,10 @@ const app = document.querySelector('#app');
 const initialUrl = new URL(location.href);
 const legacyScenario = initialUrl.searchParams.get('scenario');
 const redirects = new Map([
+  ['course', 'tutor-start'],
+  ['practice', 'tutor-start'],
+  ['video', 'context-description'],
+  ['scorm', 'context-description'],
   ['without-adaptation', 'general'],
   ['context', 'context-article'],
   ['context-remove', 'context-switch'],
@@ -29,6 +33,7 @@ const redirects = new Map([
 ]);
 if (redirects.has(legacyScenario)) {
   initialUrl.searchParams.set('scenario', redirects.get(legacyScenario));
+  if (legacyScenario === 'scorm') initialUrl.searchParams.set('screen', 'scorm');
   if (legacyScenario === 'context-scroll') initialUrl.searchParams.set('draft', 'long');
   if (legacyScenario === 'context-long') initialUrl.searchParams.set('message', 'long');
   if (legacyScenario === 'context-sources') initialUrl.searchParams.set('screen', 'course');
@@ -43,7 +48,7 @@ const initialPage = previewFile ? 'library' : params.get('screen');
 const presentedReplies = new WeakSet();
 const state = {
   page: screens.includes(initialPage) ? initialPage : 'home',
-  catalog: {}, folded: {}, filtered: false, tab: 0,
+  catalog: {}, filtered: false, tab: 0,
   open: false, source: false, draft: '', query: '', request: null, chat: null, opener: null,
   failNext: params.get('scenario') === 'retry'
 };
@@ -136,23 +141,14 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
   } else if (chatPanel && currentPanel && samePage) {
     currentPanel.outerHTML = chatPanel;
   } else {
-    const oldRail = samePage && app.querySelector('.contents, .rail-tab');
-    const oldHeight = oldRail?.offsetHeight;
     const menu = samePage && app.querySelector('.sidebar');
     app.innerHTML = shell(state.page, {
       slim:app.classList.contains('slim'),
-      fromList: state.originList?.page, catalog: state.catalog, folded: state.folded[state.page], filtered: state.filtered, tab: state.tab, sort: state.sort, list: state.list,
+      fromList: state.originList?.page, catalog: state.catalog, filtered: state.filtered, tab: state.tab, sort: state.sort, list: state.list,
       unassigned: params.get('scenario') === 'entry-empty' && state.page === 'track',
       panel: chatPanel, query: state.query, source: state.source, hasChat: Boolean(state.chat)
     });
     if (menu) app.querySelector('.sidebar').replaceWith(menu);
-    const rail = app.querySelector('.contents, .rail-tab');
-    if (oldHeight && rail && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      rail.animate([{height: oldHeight+'px'}, {height: rail.offsetHeight+'px'}], {duration:260,easing:'ease-out'});
-    }
-    const nav = app.querySelector('.contents nav');
-    const active = nav?.querySelector('[aria-current]');
-    if (active) nav.scrollTop = Math.max(0, active.offsetTop - nav.clientHeight / 2);
     if (state.source && !samePage) {
       const target = state.source === 'result-fragment' ? '[data-result-target]' : 'mark';
       app.querySelector(target)?.scrollIntoView({ block: 'center' });
@@ -330,7 +326,7 @@ function documentsSummary(material) {
   return {steps, ids:[material], citations:[]};
 }
 
-function answerTutor(kind, material) {
+function answerTutor(kind, material, text) {
   if (!material) {
     say('Что хотите разобрать? Укажите тему или пришлите фрагмент материала.');
     return;
@@ -342,7 +338,17 @@ function answerTutor(kind, material) {
         'Выбери цель разговора. Поддерживающая обратная связь помогает закрепить успех, корректирующая — изменить действие, развивающая — выбрать следующий шаг.',
         'Опиши ситуацию, действие коллеги и его последствия. Говори о том, что заметил, без оценок личности.',
         'Спроси, как коллега видит ситуацию. Договоритесь, что каждый из вас сделает в следующий раз.'
-      ], ids:['feedback'], citations:[]});
+      ]});
+    } else if (kind === 'understand') {
+      say('У каждого типа своя цель. Представь, что коллега прислал отчёт.', {steps: [
+        'Поддерживающая помогает закрепить удачное действие. «Ты вынес итоги в начало, и мы сразу увидели главное».',
+        'Корректирующая помогает исправить конкретный недочёт. «В таблице нет общей суммы. Добавишь её перед отправкой?»',
+        'Развивающая помогает освоить новый приём. «Давай в следующем отчёте попробуем показать динамику на графике».'
+      ]});
+    } else if (kind === 'explain' && /наблюдени|оценк/i.test(text)) {
+      say('Опиши то, что увидел или услышал. Представь, что эту ситуацию записала камера. Что было бы видно на записи?\n\n«Ты невнимательный» — оценка. «В отчёте нет итоговой суммы» — наблюдение. Во втором случае коллеге сразу понятно, что исправить.');
+    } else if (kind === 'example' && /отч[её]т/i.test(text)) {
+      say('В рабочем чате\n\n«Спасибо за отчёт! Не вижу общей суммы. Добавишь её в последнюю строку? Тогда я смогу сразу перенести итог в презентацию».\n\nНа встрече\n\n«Давай посмотрим на последнюю таблицу. Для презентации мне нужна общая сумма. Можешь добавить её внизу?»');
     } else {
       say(kind === 'example' ? '«На встрече ты показал расчёт на примере клиента. Команда сразу поняла, откуда взялась сумма». Это поддерживающая обратная связь.'
         : kind === 'summary' ? materials[material].description : 'Назови конкретный поступок, объясни, что из-за него произошло, и договорись с коллегой, что делать дальше.');
@@ -383,7 +389,7 @@ function reply(kind, text, material = state.chat.context) {
     return;
   }
   if (['practice', 'explain', 'example'].includes(kind) &&
-      ['video', 'scorm', 'webinar', 'audio', 'survey', 'assignment', 'test', 'training'].includes(material)) {
+      (materials[material]?.type === 'Видео' || ['scorm', 'webinar', 'audio', 'survey', 'assignment', 'test', 'training'].includes(material))) {
     say('Мне недоступно содержимое этого материала. Пришлите нужный фрагмент или опишите, что хотите разобрать.');
     return;
   }
@@ -447,9 +453,10 @@ function reply(kind, text, material = state.chat.context) {
       say(/возражен/.test(text) ? 'Начните с уточнения причины возражения. Затем попробуйте сформулировать ответ с учётом того, что важно клиенту.' : 'Начните с первого модуля программы, затем разберите примеры вопросов в статье.', { ids: ['negotiationProgram', 'followup'] });
       break;
     case 'summary':
+    case 'understand':
     case 'explain':
     case 'example':
-      answerTutor(kind, material);
+      answerTutor(kind, material, text);
       break;
     case 'practice':
       chat.attempt = 0;
@@ -564,8 +571,8 @@ function submit(value, forced, keepDraft = false) {
   const fileQuestion = isKnowledgeFile(material) && !chat.pending &&
     /^(как|что|где|зачем|когда|почему|чем|расскажи|уточни|а если)/i.test(text);
   const kind = forced || linkIntent || (fileQuestion ? 'explain' :
-    chat.pending === 'choice' ? 'choice' : followUp ? 'answer' : intentFor(query, chat.mode, chat.pending));
-  if (['adaptation', 'results', 'summary', 'explain', 'example', 'practice', 'answer'].includes(kind)) chat.pending = null;
+    chat.pending === 'choice' ? 'choice' : followUp ? 'answer' : intentFor(query, chat.mode, chat.pending, material));
+  if (['adaptation', 'results', 'summary', 'explain', 'understand', 'example', 'practice', 'answer'].includes(kind)) chat.pending = null;
   user(text);
   if (!keepDraft) state.draft = '';
   if (kind === 'adaptation') {
@@ -709,15 +716,13 @@ app.addEventListener('click', event => {
       setFilePanel(fileChat.dialog, false);
       fileChat.dialog.querySelector('.file-ai').focus({ preventScroll:true });
       break;
-    case 'fold':
     case 'close':
-      if (isPlayer(state.page)) state.folded[state.page] = action === 'fold';
       state.chat.scroll = document.querySelector('#chat-scroll').scrollTop;
       state.open = false;
       updateHistory();
       render();
       const opener = state.opener && document.querySelector(state.opener);
-      (action === 'fold' ? app.querySelector('.contents [aria-current]') : opener || app.querySelector('.ai-trigger, .article-actions button'))?.focus({ preventScroll: true });
+      (opener || app.querySelector('.ai-trigger, .article-actions button'))?.focus({ preventScroll: true });
       break;
     case 'prompt': setDraft(prompts[detail]); break;
     case 'draft': {
@@ -874,9 +879,9 @@ window.addEventListener('pagehide', () => {
   const scroll = document.querySelector('#chat-scroll')?.scrollTop ?? state.chat.scroll;
   const chat = { ...state.chat, scroll, studied: [...state.chat.studied],
     messages: state.chat.messages.filter(message => !message.loading) };
-  const { page, open, source, draft, request, query, catalog, filtered, folded, tab, sort, list } = state;
+  const { page, open, source, draft, request, query, catalog, filtered, tab, sort, list } = state;
   try {
-    sessionStorage.setItem(snapshotKey, JSON.stringify({ url: location.href, chat, page, open, source, draft, request, query, catalog, filtered, folded, tab, sort, list }));
+    sessionStorage.setItem(snapshotKey, JSON.stringify({ url: location.href, chat, page, open, source, draft, request, query, catalog, filtered, tab, sort, list }));
   } catch (error) {
     console.warn('Не удалось сохранить диалог', error);
   }
@@ -937,7 +942,6 @@ function startDemo(id) {
   state.failNext = id === 'retry';
   state.opener = null;
   state.originList = null;
-  state.folded = {};
   renderedPage = null;
   state.sort = state.list = false;
   document.querySelector('#announce').textContent = '';
@@ -960,6 +964,7 @@ function startDemo(id) {
   }
   const explicit = params.get('screen');
   if (scenarioPages(id).includes(explicit)) state.page = explicit;
+  else if (id === 'context-description' && explicit === 'scorm') state.page = explicit;
   else if (context) state.page = context;
   else if (screens.includes(params.get('screen'))) state.page = params.get('screen');
   if (id === 'context-article' && Object.hasOwn(contextIcons, params.get('screen'))) state.page = params.get('screen');
@@ -1001,8 +1006,8 @@ for (const [step, direction] of pageSteps) {
 pageField.addEventListener('change', () => showPage(pageField.value));
 syncToolbar(scenario);
 if (restored && !isKnowledgeFile(restored.page)) {
-  const {chat, draft, open, source, page, query = '', catalog = {}, filtered, folded = {}, tab, sort, list} = restored;
-  Object.assign(state, {chat, draft, open: open && !blocked(page), source, page, query, catalog, filtered, folded, tab, sort, list});
+  const {chat, draft, open, source, page, query = '', catalog = {}, filtered, tab, sort, list} = restored;
+  Object.assign(state, {chat, draft, open: open && !blocked(page), source, page, query, catalog, filtered, tab, sort, list});
   renderedPage = null;
   updateHistory();
   render({focus:state.open});

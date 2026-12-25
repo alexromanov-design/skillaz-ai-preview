@@ -25,13 +25,16 @@ test('Старт зависит от страницы', () => {
     assert.equal(chat.context, material ? id : undefined);
   }
 });
-test('В статьях одни и те же действия, у плеера нет общей шапки', () => {
-  for (const id of ['article','feedback','lesson']) {
-    assert.equal(page(id).match(/data-action="ask:/g).length, 4);
-    assert.equal(page(id).includes('ai-trigger'), id === 'article');
+test('В плеере единственный вход в чат через шапку, в базе знаний остаются действия', () => {
+  assert.equal(page('article').match(/data-action="ask:/g).length, 4);
+  for (const id of ['feedback','lesson','followup','video','scorm','coursefile']) {
+    const html = page(id);
+    assert.ok(html.includes('class="topbar"'), id);
+    assert.equal(html.match(/data-action="entry:general"/g)?.length, 1, id);
+    assert.doesNotMatch(html, /article-actions|rail-tab|data-action="ask:/);
   }
-  for (const id of ['test','assignment','survey']) {
-    assert.doesNotMatch(page(id, { folded: true }), /Чат Skillaz AI|ai-trigger|data-action="ask:/);
+  for (const id of ['test','assignment','survey','quiz']) {
+    assert.doesNotMatch(page(id,{panel:'assistant-panel'}), /assistant-panel|ai-trigger|data-action="ask:/);
   }
 });
 test('Перенос запроса и подбор обучения — разные входы', () => {
@@ -55,10 +58,8 @@ test('Запросы из статьи распознаются и после р
   assert.equal(intentFor('Подбери мне обучение','general'),'choose');
   assert.equal(intentFor('Найди обязательное обучение','general'),'results');
 });
-test('В свёрнутом состоянии можно вернуться к чату только из доступного элемента', () => {
-  assert.match(page('feedback',{folded:true}),/Чат Skillaz AI/);
-  assert.doesNotMatch(page('quiz',{folded:true,panel:'assistant-panel'}),/Чат Skillaz AI|assistant-panel/);
-  const expanded=page('feedback',{panel:'assistant-panel'});
-  assert.match(expanded,/Содержание<\/button>assistant-panel/);
-  assert.doesNotMatch(expanded,/Далее/);
+test('Чат открывается поверх плеера, переход к следующему занятию остаётся под статьёй', () => {
+  const html = page('feedback',{panel:'<aside id="assistant-panel"></aside>'});
+  assert.match(html, /class="lesson-copy"[^]*?page:quiz[^]*?<\/main>[^]*?id="assistant-panel"/);
+  assert.doesNotMatch(html, /class="rail"|lesson-info|data-action="fold"/);
 });

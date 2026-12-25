@@ -1,6 +1,6 @@
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { materials } from './model.js?v=file-2';
-import { documents, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=targets-1';
+import { materials } from './model.js?v=tutor-1';
+import { documents, sourceBody, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=targets-1';
 
 export const requests = {
   summary: ['Перескажи кратко', 'Перескажи кратко эту статью'],
@@ -172,8 +172,10 @@ export function knowledge(page, {query, source}) {
 export const returns = ['overview','details','test','lesson','assignment','compareTest','video','missing','explainTask','finalTest','survey'];
 export const duration = [13,8,10,15,25,12,18,14,30,30,5];
 export const feedback = ['intro','feedback','quiz','sbi','task','sbiQuiz','criticism','mistakes','roleplay','recap','final'];
-export const isPlayer = page => feedback.includes(page) || returns.includes(page) || page === 'scorm' || page === 'followup';
-export const blocked = page => isPlayer(page) && materials[page].type !== 'Статья курса' && !['video','scorm'].includes(page);
+const extraLessons = ['coursefile','returnsMemo','webinar','audio','scorm'];
+export const isPlayer = page => feedback.includes(page) || returns.includes(page) || extraLessons.includes(page) || page === 'followup';
+export const blocked = page => isPlayer(page) && ['Тест','Задание','Опрос'].includes(materials[page].type);
+
 function feedbackArticle(source) {
   const result = source === 'result-fragment';
   const heading = 'Три типа обратной связи';
@@ -192,37 +194,41 @@ function feedbackArticle(source) {
     <h2>Что стоит запомнить</h2><p>Хорошая обратная связь оставляет человеку понятный следующий шаг. Вы обсудили факты, услышали друг друга и договорились о действии?</p>`;
 }
 
-export function player(page, {panel, folded, source}) {
+export function player(page, {source}) {
   const team = feedback.includes(page);
   const client = page === 'followup';
   const course = client ? 'negotiation' : team ? 'feedbackCourse' : 'course';
-  const outline = client ? ['followup'] : team ? feedback : page === 'scorm' ? [...returns,'scorm'] : returns;
+  const extra = extraLessons.includes(page);
+  const outline = client ? ['followup'] : team ? feedback : extra ? [...returns, page] : returns;
   const index = outline.indexOf(page);
   const completed = team ? 1 : 0;
-  const times = client ? [5] : team ? [12,8,10,15,25,12,18,14,30,5,10] : [...duration,12];
+  const times = team ? [12,8,10,15,25,12,18,14,30,5,10] : duration;
   const item = materials[page];
-  const available = !blocked(page);
-  const article = item.type === 'Статья курса';
+  const sidebar = ['Видео','Опрос'].includes(item.type) || (extra && page !== 'scorm');
+  const file = item.type.startsWith('Файл курса');
+  const next = outline[index+1];
   const row = (id,i) => `<button class="lesson-row" data-action="page:${id}" ${id===page?'aria-current="step"':''}>
-    <span>${materials[id].title}<small>${materials[id].type.replace(' курса','')} · ${times[i]} мин</small></span>
+    <span>${materials[id].title}<small>${materials[id].type.replace(' курса','')}${times[i] ? ' · '+times[i]+' мин' : ''}</small></span>
     ${i<completed ? '<span class="complete">100%</span>'+icon('player-check') : icon(i===index ? 'player-current' : 'player-lock')}</button>`;
-  const content = page === 'feedback' ? feedbackArticle(source) : page === 'lesson' ? articleSections(page, source) :
+  let content = page === 'feedback' ? feedbackArticle(source) : page === 'lesson' ? articleSections(page, source) :
     `<p>${item.description}</p>${item.type==='Тест' ? `<fieldset><legend>Вопрос 1</legend>
       ${(team ? ['С чего начать обратную связь?','С описания ситуации','С оценки человека'] : ['Как найти покупку без чека?','По дате и сумме','По имени клиента']).map((line,i)=>i ? `<label><input type="radio" name="answer"> ${line}</label>` : '<strong>'+line+'</strong>').join('')}</fieldset>` : ''}`;
-  return `<div class="player">
-    <article class="lesson-copy">
+  if (file) {
+    const download = documents[page].download || page;
+    content = `<a class="button secondary" href="assets/${download}.pdf" download="${escape(item.title)}">${icon('ds-download')}Скачать файл</a>
+      <div class="course-document">${sourceBody(page, source || null)}</div>`;
+  } else if (item.type === 'Видео' || ['webinar','audio','scorm'].includes(page)) {
+    content = `<div class="video-placeholder">${icon('ds-play')}<span>${item.title}</span></div>${content}`;
+  }
+  return `<div class="player${sidebar ? ' with-outline' : ''}">
+    <div class="lesson-main">
       ${button('Назад','page:'+course,{variant:'tertiary',glyph:'ds-arrow-left'})}
-      <div class="lesson-info">Элемент ${index+1} из ${outline.length} ${icon('player-clock')} ${times[index]} мин</div>
-      <h1>${item.title}</h1>${article && available ? actions() : ''}
-      ${content}
-    </article>
-    <aside class="rail">${available && panel ? `
-      <button class="rail-tab" data-action="fold">${icon('player-list')}Содержание</button>${panel}` : `
-      <section class="contents"><header><h3>${materials[course].title}</h3>
-        <progress value="${completed}" max="${outline.length}"></progress><p>Пройдено ${completed} из ${outline.length}</p></header>
-        <nav>${outline.map(row).join('')}</nav>
-        <footer>${button('Предыдущий элемент','page:'+(outline[index-1] || course),{glyph:'ds-arrow-left',iconOnly:true})}
-        ${button(index===outline.length-1 ? 'К курсу' : 'Далее','page:'+(outline[index+1] || course),{variant:'primary',suffix:'player-next'})}</footer></section>
-      ${available && folded ? `<button class="rail-tab" data-action="return">${icon('sg-astrostar-outlined')}Чат Skillaz AI</button>` : ''}`}
-    </aside></div>`;
+      <article class="lesson-copy"><h1>${item.title}</h1>${content}</article>
+      <footer>${button(next ? 'Далее' : 'К курсу','page:'+(next || course),{variant:'primary',suffix:'player-next'})}</footer>
+    </div>
+    ${sidebar ? `<aside class="contents">
+      <header><strong>Содержание</strong><span>Пройдено ${completed} из ${outline.length}</span></header>
+      <nav>${outline.map(row).join('')}</nav>
+    </aside>` : ''}
+  </div>`;
 }
