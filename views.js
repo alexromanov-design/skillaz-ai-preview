@@ -1,11 +1,11 @@
-import { desktopMenu } from './sidebar.js?v=file-2';
+import { desktopMenu } from './sidebar.js?v=targets-1';
 import { teamPage } from './team.js?v=menu-1';
 import { contextIcons } from './context.js?v=file-2';
-import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile, sourceBody } from './source-viewer.js?v=file-2';
+import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile, sourceBody } from './source-viewer.js?v=targets-1';
 import { adaptationPrompts, materials, prompts } from './model.js?v=file-2';
 
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=file-2';
+import { collection, knowledge, player, isPlayer, isKnowledge, feedback, returns, duration } from './pages.js?v=targets-1';
 export { icon, button, escape };
 
 const nav = [
@@ -147,7 +147,7 @@ function reader(page, source, fromList) {
       <p class="meta reading-meta">${material.type}</p>
       ${file ? `
         <a class="button secondary" href="assets/${download}.pdf" download="${escape(material.title)}">${icon('ds-download')}Скачать файл</a>
-        <div class="course-document">${sourceBody(page, source ? undefined : null)}</div>`
+        <div class="course-document">${sourceBody(page, source || null)}</div>`
         : `${['webinar','audio'].includes(page) ? `<div class="video-placeholder">${icon('ds-play')}<span>${material.title}</span></div>` : ''}
         <p>${escape(material.description)}</p>`}
     </div>
@@ -223,7 +223,7 @@ function resultCard(id, compact, sourceLabel, materialExample, revealIndex = nul
   const caption = fragment
     ? (page ? 'На стр. ' + page + ' — ' : '') + fragment
     : note ?? (materialExample || compact ? '' : item.description);
-  const href = fragment ? sourceUrl(id) : materialUrl(id);
+  const href = materialUrl(id) + (fragment ? '#result-fragment' : '');
   const glyph = materialGlyphs[id];
   return `<article class="result"${revealIndex === null ? '' : ` style="--card-order:${revealIndex}"`}>
     <a class="material-card ${id === 'article' ? 'material-card-article' : ''}" ${materialLink(id, href)}>

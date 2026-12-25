@@ -1,5 +1,5 @@
-import { setupSources } from './source-popovers.js?v=file-2';
-import { panel } from './views.js?v=file-2';
+import { setupSources } from './source-popovers.js?v=targets-1';
+import { panel } from './views.js?v=targets-1';
 import { answer } from './clarification-answer.js?v=file-2';
 import { returnsSearchReply } from './model.js?v=file-2';
 import { attachScrollbar } from './chat-scrollbar.js';

@@ -1,6 +1,6 @@
 import { icon, button, escape } from './ui.js?v=entries-2';
 import { materials } from './model.js?v=file-2';
-import { documents, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=file-2';
+import { documents, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=targets-1';
 
 export const requests = {
   summary: ['Перескажи кратко', 'Перескажи кратко эту статью'],
@@ -142,9 +142,12 @@ function knowledgeLink(id, label = fileTitle(id)) {
 export const isKnowledge = page => page === 'library' || articles.includes(page);
 function articleSections(id, source) {
   const quote = source && excerpt(id, source === 'source-missing' ? 2 : undefined);
-  const highlight = line => line === quote ? '<mark>' + line + '</mark>' : line;
-  return documents[id].pages[0].map(([heading,...copy],i) =>
-    `<h3>${i+1}. ${heading}</h3><p>${copy.map(highlight).join(' ')}</p>`).join('');
+  const result = source === 'result-fragment';
+  const highlight = line => !result && line === quote ? '<mark>' + line + '</mark>' : line;
+  return documents[id].pages[0].map(([heading,...copy],i) => {
+    const anchor = result && copy.includes(quote) ? ' data-result-target' : '';
+    return `<h3${anchor}>${i+1}. ${heading}</h3><p>${copy.map(highlight).join(' ')}</p>`;
+  }).join('');
 }
 export function knowledge(page, {query, source}) {
   const library = page === 'library';
@@ -172,9 +175,11 @@ export const feedback = ['intro','feedback','quiz','sbi','task','sbiQuiz','criti
 export const isPlayer = page => feedback.includes(page) || returns.includes(page) || page === 'scorm' || page === 'followup';
 export const blocked = page => isPlayer(page) && materials[page].type !== 'Статья курса' && !['video','scorm'].includes(page);
 function feedbackArticle(source) {
+  const result = source === 'result-fragment';
+  const heading = 'Три типа обратной связи';
   return `<p>Вспомни последний разговор, в котором тебе хотелось сказать коллеге: «Так больше не делай». Что именно должно было измениться после этих слов?</p>
     <p>Полезная обратная связь помогает человеку увидеть конкретную ситуацию и понять, что можно сделать иначе. Для этого отдели наблюдение от оценки.</p>
-    <h2>${source ? '<mark>Три типа обратной связи</mark>' : 'Три типа обратной связи'}</h2>
+    <h2${result ? ' data-result-target' : ''}>${source && !result ? '<mark>' + heading + '</mark>' : heading}</h2>
     <p>Выбирай тип обратной связи под задачу разговора. Одна и та же ситуация может стать поводом поддержать коллегу или обсудить следующий шаг.</p>
     <ul><li><strong>Поддерживающая</strong> — отмечаем, что получилось и почему это полезно.</li>
     <li><strong>Корректирующая</strong> — обсуждаем конкретное действие и его последствия.</li>

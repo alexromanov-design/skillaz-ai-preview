@@ -1,4 +1,4 @@
-import { openSource } from './source-viewer.js?v=file-2';
+import { openSource } from './source-viewer.js?v=targets-1';
 
 const gutter = 12;
 const gap = 4;

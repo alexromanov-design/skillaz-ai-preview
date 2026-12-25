@@ -1,14 +1,14 @@
-import { setupSidebar } from './sidebar.js?v=file-2';
+import { setupSidebar } from './sidebar.js?v=targets-1';
 import { setupTeam } from './team.js?v=menu-1';
-import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=file-2';
+import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=targets-1';
 import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=file-2';
 import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
-import { setFilePanel } from './source-viewer.js?v=file-2';
-import { setupSources } from './source-popovers.js?v=file-2';
+import { setFilePanel } from './source-viewer.js?v=targets-1';
+import { setupSources } from './source-popovers.js?v=targets-1';
 import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=file-2';
 import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=file-2';
-import { panel, shell } from './views.js?v=file-2';
+import { panel, shell } from './views.js?v=targets-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -154,7 +154,8 @@ function render({ resetChat = false, focus = false, scroll = false, target, anim
     const active = nav?.querySelector('[aria-current]');
     if (active) nav.scrollTop = Math.max(0, active.offsetTop - nav.clientHeight / 2);
     if (state.source && !samePage) {
-      app.querySelector('mark')?.scrollIntoView({ block: 'center' });
+      const target = state.source === 'result-fragment' ? '[data-result-target]' : 'mark';
+      app.querySelector(target)?.scrollIntoView({ block: 'center' });
     }
     renderedPage = state.page;
   }
@@ -883,7 +884,7 @@ window.addEventListener('pagehide', () => {
 
 const hashPage = location.hash.slice(1);
 if (!previewFile && screens.includes(hashPage)) state.page = hashPage;
-if (['source-fragment','source-missing'].includes(hashPage) && materials[state.page]) state.source = hashPage;
+if (['result-fragment','source-fragment','source-missing'].includes(hashPage) && materials[state.page]) state.source = hashPage;
 updateHistory();
 render();
 

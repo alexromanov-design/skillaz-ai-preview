@@ -45,14 +45,16 @@ export function sourceUrl(id, step) {
   return materialUrl(id) + (isKnowledgeFile(id) ? '#fragment' : hash);
 }
 
-export function sourceBody(id, step) {
+export function sourceBody(id, target = 'source-fragment') {
   const item = materials[id];
   if (!Object.hasOwn(documents, id)) {
     return `<article><small>${item.type}</small><h2>${item.title}</h2><p>${item.description}</p></article>`;
   }
   const { pages, page } = documents[id];
-  const text = line => step !== null && line === excerpt(id, step) ? '<mark>' + line + '</mark>' : line;
-  return pages.map((sections, i) => `<article>
+  const resultPage = target === 'result-fragment' ? page : null;
+  const quote = target && target !== 'result-fragment' && excerpt(id, target === 'source-missing' ? 2 : undefined);
+  const text = line => line === quote ? '<mark>' + line + '</mark>' : line;
+  return pages.map((sections, i) => `<article${i + 1 === resultPage ? ' data-result-target' : ''}>
     <small>${id === 'feedback' ? item.path[0] : id === 'inventory' ? 'Склад' : 'Продажи и касса'} · ${page ? 'стр. ' + (i + 1) + ' из ' + pages.length : materials[id].type}</small>
     <h2>${materials[id].title.replace(/\.pdf$/i, '')}</h2>
     ${sections.map(([title, ...lines]) => '<h3>' + title + '</h3>' +
@@ -129,7 +131,8 @@ function render(view, url, onAction) {
     return;
   }
   const { pages } = documents[id];
-  const fragment = url.hash === '#fragment' || url.hash === '#missing';
+  const target = url.hash === '#result-fragment' ? 'result-fragment' :
+    ['#fragment', '#missing'].includes(url.hash) ? 'source-fragment' : null;
   const modal = view.tagName === 'DIALOG';
   if (!modal) document.title = materials[id].title + ' — Skillaz';
   view.dataset.file = id;
@@ -140,7 +143,7 @@ function render(view, url, onAction) {
     view.prepend(body);
   }
   body.innerHTML = fileHeader(id, modal, Boolean(onAction)) + `
-    <div class="source-pages has-pages" tabindex="0">${sourceBody(id, fragment ? undefined : null)}</div>
+    <div class="source-pages has-pages" tabindex="0">${sourceBody(id, target)}</div>
     <output></output>`;
   if (modal) {
     view.querySelector('.file-close').onclick = () => view.close();
@@ -150,8 +153,9 @@ function render(view, url, onAction) {
   const area = view.querySelector('.source-pages');
   const top = area.getBoundingClientRect().top;
   const mark = area.querySelector('mark');
-  if (mark) area.scrollTop = Math.max(0, mark.closest('article').getBoundingClientRect().top - top - 24,
-    mark.getBoundingClientRect().top - top - area.clientHeight * 0.46);
+  const sheet = area.querySelector('[data-result-target]') || mark?.closest('article');
+  if (sheet) area.scrollTop = Math.max(0, sheet.getBoundingClientRect().top - top - 24,
+    mark ? mark.getBoundingClientRect().top - top - area.clientHeight * 0.46 : 0);
   const count = view.querySelector('output');
   const update = () => {
     const middle = area.getBoundingClientRect().top + area.clientHeight / 2;
@@ -170,7 +174,7 @@ export function openSource(link, trigger, host, onAction) {
   const current = link.closest('dialog.source-viewer');
   if (current) {
     const changed = current.dataset.file !== id;
-    if (changed || url.hash) render(current, url, onAction);
+    if (changed || url.hash || link.classList.contains('material-card')) render(current, url, onAction);
     if (changed) onAction(current, id, 'ask');
     if (current.querySelector('.file-body').offsetWidth < 450 || matchMedia('(max-width: 800px)').matches) {
       current.querySelector('[data-action="fold-file"]')?.click();

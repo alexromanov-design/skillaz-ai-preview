@@ -21,7 +21,7 @@ test('Ссылки, +3 и общий список ведут к соответс
   }
   assert.ok(html.includes(sourceUrl('lesson', 2)));
   assert.notEqual(sourceUrl('lesson'), sourceUrl('lesson', 2));
-  assert.match(sourceBody('lesson', 2), /<mark>Если покупку найти не удалось/);
+  assert.match(sourceBody('lesson', 'source-missing'), /<mark>Если покупку найти не удалось/);
   assert.match(sourceBody('lesson'), /<mark>Откройте журнал/);
   const links = html.match(/<a class="(?:source-row|citation)"[^>]*>/g);
   assert.equal(links.filter(tag => tag.includes('class="source-row"')).length, 11);
@@ -67,10 +67,12 @@ test('Только два файла базы знаний открываютс�
   }
 });
 
-test('Страница подсвечивает фрагмент только при наличии привязки', () => {
+test('Страница подсвечивает фрагмент только при переходе из источника', () => {
   for (const id of ['article','rules','lesson','feedback','longArticle','inventory','coursefile','returnsMemo']) {
     const view = source => shell(id,{query:'',source});
     assert.doesNotMatch(view(false), /<mark>/);
+    assert.doesNotMatch(view('result-fragment'), /<mark>/, id);
+    assert.match(view('result-fragment'), /data-result-target/, id);
     assert.match(view('source-fragment'), /<mark>/, id);
     assert.match(view('source-fragment'), /<h1>/);
   }
@@ -88,8 +90,7 @@ test('В большой выдаче и при поиске файлов чек-
   for (const reply of [returnsSearchReply(), searchReply('найди файл')]) {
     const card = resultCards(reply).find(html => html.includes('Чек-лист кассира'));
     assert.match(card, /На стр. 2 — что проверить перед оформлением возврата/);
-    assert.match(card, /href="material.html\?id=kbfile#fragment" data-material-preview="kbfile"/);
-    assert.match(sourceBody('kbfile').split('</article>')[1], /<mark>Уточните дату покупки/);
+    assert.match(card, /href="material.html\?id=kbfile#result-fragment" data-material-preview="kbfile"/);
   }
 });
 
@@ -98,7 +99,7 @@ test('Уточнение меняет переход по той же памят
   const specific = resultCards(returnsSearchReply('receipt'))[1];
   assert.match(ordinary, /href="index.html\?screen=coursefile" target="_blank"/);
   assert.match(specific, /На стр. 4/);
-  assert.match(specific, /href="index.html\?screen=coursefile#source-fragment" target="_blank"/);
+  assert.match(specific, /href="index.html\?screen=coursefile#result-fragment" target="_blank"/);
   assert.doesNotMatch(specific, /data-material-preview/);
 });
 
@@ -106,9 +107,28 @@ test('Цитата в карточке ведёт к тексту статьи, 
   const cards = resultCards(returnsSearchReply());
   const lesson = cards.find(html => html.includes('screen=lesson'));
   assert.ok(lesson.includes(documents.lesson.quote));
-  assert.ok(lesson.includes(sourceUrl('lesson')));
+  assert.match(lesson, /screen=lesson#result-fragment/);
   assert.match(cards.find(html => html.includes('screen=video')), /href="index.html\?screen=video"/);
   assert.match(cards[0], /href="index.html\?screen=article"/);
+});
+
+test('Переход из выдачи ведёт на нужный лист PDF без выделения, источник выделяет цитату', () => {
+  for (const id of ['kbfile', 'pdf', 'coursefile']) {
+    const body = id === 'coursefile' ? shell(id, {source:'result-fragment'}) : sourceBody(id, 'result-fragment');
+    assert.doesNotMatch(body, /<mark>/);
+    const target = body.split('</article>').findIndex(sheet => sheet.includes('data-result-target'));
+    assert.equal(target + 1, documents[id].page);
+    assert.match(sourceBody(id).split('</article>')[target], /<mark>/);
+    assert.doesNotMatch(sourceBody(id, null), /data-result-target|<mark>/);
+  }
+});
+
+test('Из карточки статьи переходим к заголовку раздела. Только источник выделяет строку', () => {
+  const article = shell('lesson', {source:'result-fragment'});
+  assert.match(article, /<h3 data-result-target>2\. Журнал продаж<\/h3>/);
+  assert.doesNotMatch(article, /<mark>/);
+  assert.doesNotMatch(shell('lesson', {source:false}), /data-result-target|<mark>/);
+  assert.match(shell('lesson', {source:'source-fragment'}), /<mark>Откройте журнал/);
 });
 
 test('В меню PDF три быстрых действия и отдельный вход без отправки', () => {
