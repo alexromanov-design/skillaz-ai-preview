@@ -171,22 +171,100 @@ export const exercise = {
   nextHint: 'Подумайте, какая деталь покупки поможет отличить одну операцию от другой.'
 };
 
-export function intentFor(input, mode, pending, material) {
+const examplePrompt = /^(?:а )?(?:покажи|приведи|дай|можно) (?:ещ[её] )?(?:на )?(?:рабоч(?:ий|ем) )?пример(?:е|ы)?(?=$|[\s?!.:,])/i;
+
+function namedTopic(text) {
+  if (/возврат|вернуть|возвращ/i.test(text)) return 'returns';
+  if (/инвентаризац/i.test(text)) return 'inventory';
+  if (/переговор/i.test(text)) return 'negotiation';
+  if (/обратн[а-яё]+ связ|фидбек|отч[её]т/i.test(text)) return 'feedback';
+}
+
+function continuesExample(text, previous) {
+  if (!previous?.exampleTopic) return false;
+  if (/^(покажи |приведи |а )?ещ[её] (один )?пример/.test(text)) return true;
+  if (previous.exampleTopic === 'returns' && /^(а если |если |со скидк)/.test(text) && /скидк/.test(text)) return true;
+  const correction = /^(нет[, ]+)?(я (же )?(тебя )?(спрашиваю |имел в виду )?|а )?(про |по )?/;
+  // Снимаем вводные слова только у коротких поправок к предыдущему примеру.
+  const subject = text.replace(correction, '');
+  return /^(возврат|переговор|инвентаризац|фидбек|обратн)/.test(subject);
+}
+
+function returnsExample(text, previous) {
+  const discount = text.match(/скидк[^\d]*(\d+)\s*%/i);
+  if (discount && Number(discount[1]) <= 100) {
+    const price = 300;
+    const saving = price * Number(discount[1]) / 100;
+    const total = price - saving;
+    return 'Скидка составила ' + saving + ' ₽. Покупатель заплатил за кружку ' +
+      price + ' ₽ − ' + saving + ' ₽ = ' + total + ' ₽.\n\n' +
+      'Выберите в чеке только кружку. На экране должно быть ' + total + ' ₽, как в чеке после скидки.';
+  }
+  if (/ещ[её] (один )?пример/i.test(text)) {
+    return 'Покупатель взял две одинаковые футболки по 800 ₽ и возвращает одну. Укажите в чеке количество 1 и проверьте сумму возврата — 800 ₽.';
+  }
+  if (previous?.exampleTopic === 'returns') {
+    return 'При частичном возврате выберите в чеке только кружку. Перед подтверждением проверьте сумму возврата — 300 ₽. Чайник за 2 000 ₽ остаётся у покупателя.';
+  }
+  return 'Допустим, покупатель купил кружку за 300 ₽ и чайник за 2 000 ₽. Вернуть хочет только кружку.\n\nВыберите в чеке кружку и сверьте сумму на экране с её ценой в чеке. На экране должно быть 300 ₽. Чайник остаётся у покупателя.';
+}
+
+export function unavailableContent(material) {
+  if (materials[material]?.type === 'Видео' || ['scorm', 'webinar', 'audio', 'survey', 'assignment', 'test', 'training'].includes(material)) {
+    return 'Мне недоступно содержимое этого материала. Пришлите нужный фрагмент или опишите, что хотите разобрать.';
+  }
+}
+
+export function exampleReply(text, material, previous) {
+  const explicit = namedTopic(text);
+  let exampleTopic = explicit;
+  if (!exampleTopic && continuesExample(text.toLowerCase(), previous)) exampleTopic = previous.exampleTopic;
+  if (!exampleTopic) {
+    const unavailable = unavailableContent(material);
+    if (unavailable) return { text: unavailable, exampleTopic: 'unknown' };
+    const source = materials[material];
+    const subject = text.replace(examplePrompt, '').trim();
+    const refersToContext = !/[а-яёa-z]/i.test(subject) || /эт(ой|ому|от|у)|материал|из практики|из жизни|по теме|пожалуйста/i.test(subject);
+    if (!refersToContext) {
+      exampleTopic = 'unknown';
+    } else {
+      const contextTopic = material === 'kbfile' ? 'returns' : namedTopic([source?.title, source?.path].join(' '));
+      exampleTopic = contextTopic || previous?.exampleTopic || 'unknown';
+    }
+  }
+  switch (exampleTopic) {
+    case 'feedback':
+      if (/отч[её]т/i.test(text)) return { ...reportExample, exampleTopic };
+      return { exampleTopic, text: '«На встрече ты показал расчёт на примере клиента. Команда сразу поняла, откуда взялась сумма». Это поддерживающая обратная связь.' };
+    case 'inventory':
+      return { exampleTopic, text: 'Если в ведомости 12 коробок, а на полке 10, зафиксируйте расхождение в 2 коробки.' };
+    case 'negotiation':
+      return { exampleTopic, text: 'Если клиент говорит «Я подумаю», спросите, что ему хотелось бы уточнить перед решением.' };
+    case 'returns':
+      if (!explicit && !previous?.exampleTopic) {
+        return { exampleTopic, text: 'Покупатель помнит, что купил товар в субботу. Вы находите в кассе несколько покупок за этот день и уточняете сумму или товар.' };
+      }
+      return { exampleTopic, text: returnsExample(text, previous) };
+    default:
+      return { exampleTopic, text: 'По какой теме привести пример? Можете описать ситуацию своими словами или прислать фрагмент материала.' };
+  }
+}
+
+export function intentFor(input, mode, pending, material, previous) {
   const text = input.toLowerCase();
+  if (examplePrompt.test(text) || continuesExample(text, previous)) return 'example';
   if (/чек[ -]?лист кассира/i.test(text) && /найди|покажи/.test(text)) return 'results';
   if (/синтезатор|космос|не существ/.test(text)) return 'empty';
   if (/ошибк|сбой/.test(text)) return 'errorDemo';
   if (/другого магазин|старше.*год/.test(text)) return 'limited';
   if (/^(что делать|что дальше|помоги|найди материал|найди инструкцию)[?.! ]*$/.test(text)) return 'vague';
   if (/без чека|потерял чек/.test(text) && /как|что делать/.test(text) && !/найди/.test(text)) return 'answer';
-  if (/^покажи на рабочем примере/.test(text)) return 'example';
   if (/^(найди|покажи|собери).*?(инвентаризац|возврат|переговор)/.test(text)) return 'results';
   if (/адаптаци/.test(text)) return 'adaptation';
   if (/^(объясни|поясни)/.test(text)) return 'explain';
   if (/^перескажи/.test(text)) return 'summary';
   if (material === 'feedback' && /чем отлич|в ч[её]м разниц|разобраться/.test(text)) return 'understand';
   if (material === 'feedback' && /покажи два способа/.test(text)) return 'example';
-  if (/^приведи пример/.test(text)) return 'example';
   if (/^подбери мне обучение/.test(text)) return 'choose';
   if (/обязательное обучение/.test(text)) return 'results';
   if (/^дай упражнение/.test(text)) return 'practice';
@@ -276,7 +354,8 @@ export function loadingStatus(kind, chat, text = '') {
     case 'explain':
       return readable && !chat.studied.has(chat.context) ? status('Изучаю материал', 'ds-element-book') : thinking;
     case 'example':
-      return readable ? status('Подбираю пример', 'ds-chat') : thinking;
+      return (chat.example ? chat.example.exampleTopic !== 'unknown' : readable)
+        ? status('Подбираю пример', 'ds-chat') : thinking;
     case 'practice':
       if (['video', 'scorm'].includes(chat.context) ||
           (!['lesson', 'article'].includes(chat.context) && !/возврат|чек|касс|отказ|клиент/i.test(text))) return thinking;

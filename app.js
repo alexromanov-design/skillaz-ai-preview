@@ -7,7 +7,7 @@ import { attachScrollbar } from './chat-scrollbar.js';
 import { setFilePanel } from './source-viewer.js?v=targets-1';
 import { setupSources } from './source-popovers.js?v=targets-1';
 import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=tutor-1';
-import { searchReply, limitedReply, loadingStatus, answerSources, welcomeDrafts, reportExample, exercise, feedbackFor, intentFor, materials, returnsSearchReply } from './model.js?v=welcome-1';
+import { searchReply, limitedReply, loadingStatus, answerSources, welcomeDrafts, exampleReply, unavailableContent, exercise, feedbackFor, intentFor, materials, returnsSearchReply } from './model.js?v=topic-1';
 import { panel, shell } from './views.js?v=welcome-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
@@ -347,11 +347,8 @@ function answerTutor(kind, material, text) {
       ]});
     } else if (kind === 'explain' && /наблюдени|оценк/i.test(text)) {
       say('Опиши то, что увидел или услышал. Представь, что эту ситуацию записала камера. Что было бы видно на записи?\n\n«Ты невнимательный» — оценка. «В отчёте нет итоговой суммы» — наблюдение. Во втором случае коллеге сразу понятно, что исправить.');
-    } else if (kind === 'example' && /отч[её]т/i.test(text)) {
-      say(reportExample.text, { paragraphStyles: reportExample.paragraphStyles });
     } else {
-      say(kind === 'example' ? '«На встрече ты показал расчёт на примере клиента. Команда сразу поняла, откуда взялась сумма». Это поддерживающая обратная связь.'
-        : kind === 'summary' ? materials[material].description : 'Назови конкретный поступок, объясни, что из-за него произошло, и договорись с коллегой, что делать дальше.');
+      say(kind === 'summary' ? materials[material].description : 'Назови конкретный поступок, объясни, что из-за него произошло, и договорись с коллегой, что делать дальше.');
     }
     return;
   }
@@ -360,16 +357,14 @@ function answerTutor(kind, material, text) {
     return;
   }
   if (['negotiation', 'negotiationProgram'].includes(material)) {
-    say(kind === 'example' ? 'Если клиент говорит «Я подумаю», спросите, что ему хотелось бы уточнить перед решением.' : 'Сначала узнайте, что важно клиенту. Затем предложите решение и договоритесь о следующем шаге.');
+    say('Сначала узнайте, что важно клиенту. Затем предложите решение и договоритесь о следующем шаге.');
     return;
   }
   if (material === 'inventory') {
-    say(kind === 'example' ? 'Если в ведомости 12 коробок, а на полке 10, зафиксируйте расхождение в 2 коробки.' : materials.inventory.description);
+    say(materials.inventory.description);
     return;
   }
-  if (kind === 'example') {
-    say('Покупатель помнит, что купил товар в субботу. Вы находите в кассе несколько покупок за этот день и уточняете сумму или товар.');
-  } else if (['course', 'program'].includes(material)) {
+  if (['course', 'program'].includes(material)) {
     say('Начните с поиска покупки, затем сверьте сумму и состав чека. Для практики можно разобрать ситуацию, когда покупатель потерял чек.');
   } else {
     const explanation = {
@@ -388,9 +383,9 @@ function reply(kind, text, material = state.chat.context) {
     say('Не удалось открыть материал по ссылке. Пришлите другую ссылку или опишите тему упражнения.');
     return;
   }
-  if (['practice', 'explain', 'example'].includes(kind) &&
-      (materials[material]?.type === 'Видео' || ['scorm', 'webinar', 'audio', 'survey', 'assignment', 'test', 'training'].includes(material))) {
-    say('Мне недоступно содержимое этого материала. Пришлите нужный фрагмент или опишите, что хотите разобрать.');
+  const unavailable = unavailableContent(material);
+  if (['practice', 'explain'].includes(kind) && unavailable) {
+    say(unavailable);
     return;
   }
   switch (kind) {
@@ -455,7 +450,6 @@ function reply(kind, text, material = state.chat.context) {
     case 'summary':
     case 'understand':
     case 'explain':
-    case 'example':
       answerTutor(kind, material, text);
       break;
     case 'practice':
@@ -514,12 +508,12 @@ function reply(kind, text, material = state.chat.context) {
   }
 }
 
-async function requestReply(kind, text, material = state.chat.context) {
+async function requestReply(kind, text, material = state.chat.context, example) {
   if (state.request) return;
   const chat = state.chat;
-  const request = { kind, text, material };
+  const request = { kind, text, material, example };
   state.request = request;
-  const loading = loadingStatus(kind, { ...chat, context: material }, text);
+  const loading = loadingStatus(kind, { ...chat, context: material, example }, text);
   showReply();
   const result = new Promise(resolve => setTimeout(resolve, searchLatency));
   await showSearchWhenReady(result, () => {
@@ -537,7 +531,8 @@ async function requestReply(kind, text, material = state.chat.context) {
     say('Поиск временно недоступен. Можно повторить запрос.', { title: 'Не удалось выполнить поиск', actions: [['Повторить запрос', 'retry']] });
   } else {
     chat.retry = null;
-    reply(kind, text, request.material);
+    if (example) say(example.text, example);
+    else reply(kind, text, request.material);
   }
   showReply();
 }
@@ -568,10 +563,11 @@ function submit(value, forced, keepDraft = false) {
   const material = link ?? chat.context;
   const followUp = /а если чека нет/i.test(text) && chat.messages.some(turn => turn.steps || /возврат/i.test(turn.text));
   const linkIntent = link === undefined ? null : /упражнен|потренир/i.test(text) ? 'practice' : 'explain';
-  const fileQuestion = isKnowledgeFile(material) && !chat.pending &&
+  const intent = intentFor(query, chat.mode, chat.pending, material, previous);
+  const fileQuestion = intent !== 'example' && isKnowledgeFile(material) && !chat.pending &&
     /^(как|что|где|зачем|когда|почему|чем|расскажи|уточни|а если)/i.test(text);
   const kind = forced || linkIntent || (fileQuestion ? 'explain' :
-    chat.pending === 'choice' ? 'choice' : followUp ? 'answer' : intentFor(query, chat.mode, chat.pending, material));
+    chat.pending === 'choice' ? 'choice' : followUp ? 'answer' : intent);
   if (['adaptation', 'results', 'summary', 'explain', 'understand', 'example', 'practice', 'answer'].includes(kind)) chat.pending = null;
   user(text);
   if (!keepDraft) state.draft = '';
@@ -580,7 +576,8 @@ function submit(value, forced, keepDraft = false) {
     showReply();
     return;
   }
-  requestReply(kind, query, material);
+  const example = kind === 'example' ? exampleReply(text, material, previous) : undefined;
+  requestReply(kind, query, material, example);
 }
 
 function setDraft(value) {
@@ -749,7 +746,7 @@ app.addEventListener('click', event => {
       showReply();
       break;
     case 'retry':
-      if (state.chat.retry && !state.request) requestReply(state.chat.retry.kind, state.chat.retry.text, state.chat.retry.material);
+      if (state.chat.retry && !state.request) requestReply(state.chat.retry.kind, state.chat.retry.text, state.chat.retry.material, state.chat.retry.example);
       break;
     case 'focus': document.querySelector('#composer-input')?.focus(); break;
   }
@@ -1004,7 +1001,7 @@ if (restored && !isKnowledgeFile(restored.page)) {
   renderedPage = null;
   updateHistory();
   render({focus:state.open});
-  if (restored.request) requestReply(restored.request.kind, restored.request.text, restored.request.material);
+  if (restored.request) requestReply(restored.request.kind, restored.request.text, restored.request.material, restored.request.example);
 } else if (params.has('scenario') && Object.hasOwn(demos, scenario)) startDemo(scenario);
 if (previewFile && state.page === 'library') {
   app.querySelector('.knowledge article [data-material-preview="' + previewFile + '"]')?.click();
