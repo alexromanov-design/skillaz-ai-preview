@@ -2,7 +2,7 @@ import { desktopMenu } from './sidebar.js?v=tutor-1';
 import { teamPage } from './team.js?v=menu-1';
 import { contextIcons } from './context.js?v=tutor-1';
 import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile } from './source-viewer.js?v=targets-1';
-import { adaptationPrompts, materials, prompts } from './model.js?v=tutor-1';
+import { materials } from './model.js?v=welcome-1';
 
 import { icon, button, escape } from './ui.js?v=entries-2';
 import { collection, knowledge, player, isPlayer, blocked, isKnowledge, feedback, returns, duration } from './pages.js?v=tutor-1';
@@ -314,6 +314,12 @@ function turn(message, animate, index) {
   const revealText = text => animate
     ? escape(text).replace(/\S+/g, word => `<span class="reply-word" style="--reply-delay:${wordIndex++ * wordInterval}ms">${word}</span>`)
     : escape(text);
+  const renderParagraph = (paragraph, index) => {
+    const text = revealText(paragraph);
+    if (message.paragraphStyles?.[index] === 'strong') return `<strong>${text}</strong>`;
+    if (message.paragraphStyles?.[index] === 'em') return `<em>${text}</em>`;
+    return text;
+  };
   const renderStep = (step, i) => {
     const first = animate ? step.match(/^\S+/)?.[0] || '' : '';
     const marker = first ? ` class="reply-word" style="--reply-delay:${wordIndex++ * wordInterval}ms"` : '';
@@ -341,7 +347,7 @@ function turn(message, animate, index) {
   const motionTiming = animate ? ` style="--word-duration:${wordDuration}ms;--card-duration:${cardDuration}ms;--card-interval:${cardInterval}ms;--block-duration:${blockDuration}ms"` : '';
   return `<div class="turn assistant" id="reply-${index}"${motionTiming}>
     ${message.title ? `<h3>${revealText(message.title)}</h3>` : ''}
-    ${message.text ? `<p${message.loading ? ' class="wait" role="status"' : ''}>${message.loading && message.glyph ? icon(message.glyph, 'loading-icon') : ''}${message.loading ? `<span class="loading-label">${escape(message.text)}</span>` : revealText(message.text).replaceAll('\n\n', '</p><p>')}</p>` : ''}
+    ${message.text ? `<p${message.loading ? ' class="wait" role="status"' : ''}>${message.loading && message.glyph ? icon(message.glyph, 'loading-icon') : ''}${message.loading ? `<span class="loading-label">${escape(message.text)}</span>` : message.text.split('\n\n').map(renderParagraph).join('</p><p>')}</p>` : ''}
     ${message.steps ? `<ol>${message.steps.map(renderStep).join('')}</ol>` : ''}
     ${!message.citations && message.ids ? `<div class="results${animate ? ' reveal-results' : ''}"${animate ? ` style="--first-card-delay:${firstCardDelay}ms"` : ''}>${message.compact ? '<h3>Источники</h3>' : ''}${visibleIds.map((id, cardIndex) => resultCard(id, message.compact, message.sourceLabel, message.materialExample, animate ? cardIndex : null, (message.clarification || message.showSearchNotes ? materialNotes : message.notes)?.[id])).join('')}</div>` : ''}
     ${message.clarification ? `<div ${revealBlock('result-followup')}>
@@ -358,15 +364,23 @@ function turn(message, animate, index) {
 function start(chat) {
   const expanded = chat.welcomeGroup ?? (chat.mode === 'search' ? 'search' : '');
   const groups = [
-    chat.hasAdaptation === true && ['compass', 'Разобраться с адаптацией', expanded === 'adaptation', [['Что мне сделать сегодня','adapt:today'], ['Покажи сводку','adapt:summary'], ['Объясни мою задачу','adapt:task']]],
-    ['ds-search', 'Найти материалы', expanded === 'search', [['Найди материал по описанию','draft:description'], ['Найди инструкцию','draft:instruction'], ['Найди обучение','draft:learning'], ['Собери материалы по теме','draft:collection']]],
-    ['menu-learning', 'Помочь с обучением и развитием', expanded === 'tutor', [['Объясни проще','quick:explain'], ['Покажи рабочий пример','quick:example'], ['Дай упражнение','quick:practice'], ['Посоветуй обучение','draft:learning'], ['Помоги составить план действий','draft:plan']]]
+    chat.hasAdaptation === true && ['compass', 'Разобраться с адаптацией', expanded === 'adaptation', [
+      ['Что мне сделать сегодня','today'], ['Покажи сводку','summary'], ['Объясни мою задачу','task']
+    ]],
+    ['ds-search', 'Найти материалы', expanded === 'search', [
+      ['Найди материал по описанию','description'], ['Найди инструкцию','instruction'],
+      ['Найди обучение','learning'], ['Собери материалы по теме','collection']
+    ]],
+    ['menu-learning', 'Помочь с обучением и развитием', expanded === 'tutor', [
+      ['Объясни проще','explain'], ['Покажи рабочий пример','example'], ['Дай упражнение','practice'],
+      ['Посоветуй обучение','recommend'], ['Помоги составить план действий','plan']
+    ]]
   ].filter(Boolean);
   if (chat.pageMaterial) groups.unshift(groups.pop());
   return `<section class="start welcome">
     <div class="hero-icon"><img src="assets/ai-trigger.svg" alt=""></div>
     <h2>Чем помочь?</h2><p class="muted">Напишите свой вопрос или выберите действие ниже</p>
-    <div class="welcome-groups">${groups.map(([glyph,title,open,items]) => `<details class="prompt-group" name="skillaz-welcome-groups"${open ? ' open' : ''}><summary>${icon(glyph)}<span>${title}</span><span class="chev" aria-hidden="true"></span></summary><div class="prompt-chips">${items.map(([label,action]) => button(label,action,{small:true})).join('')}</div></details>`).join('')}</div>
+    <div class="welcome-groups">${groups.map(([glyph,title,open,items]) => `<details class="prompt-group" name="skillaz-welcome-groups"${open ? ' open' : ''}><summary>${icon(glyph)}<span>${title}</span><span class="chev" aria-hidden="true"></span></summary><div class="prompt-chips">${items.map(([label,id]) => button(label,'draft:'+id,{small:true})).join('')}</div></details>`).join('')}</div>
   </section>`;
 }
 

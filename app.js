@@ -7,8 +7,8 @@ import { attachScrollbar } from './chat-scrollbar.js';
 import { setFilePanel } from './source-viewer.js?v=targets-1';
 import { setupSources } from './source-popovers.js?v=targets-1';
 import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=tutor-1';
-import { searchReply, limitedReply, loadingStatus, answerSources, adaptationPrompts, exercise, feedbackFor, intentFor, materials, prompts, returnsSearchReply } from './model.js?v=tutor-1';
-import { panel, shell } from './views.js?v=tutor-1';
+import { searchReply, limitedReply, loadingStatus, answerSources, welcomeDrafts, reportExample, exercise, feedbackFor, intentFor, materials, returnsSearchReply } from './model.js?v=welcome-1';
+import { panel, shell } from './views.js?v=welcome-1';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -348,7 +348,7 @@ function answerTutor(kind, material, text) {
     } else if (kind === 'explain' && /наблюдени|оценк/i.test(text)) {
       say('Опиши то, что увидел или услышал. Представь, что эту ситуацию записала камера. Что было бы видно на записи?\n\n«Ты невнимательный» — оценка. «В отчёте нет итоговой суммы» — наблюдение. Во втором случае коллеге сразу понятно, что исправить.');
     } else if (kind === 'example' && /отч[её]т/i.test(text)) {
-      say('В рабочем чате\n\n«Спасибо за отчёт! Не вижу общей суммы. Добавишь её в последнюю строку? Тогда я смогу сразу перенести итог в презентацию».\n\nНа встрече\n\n«Давай посмотрим на последнюю таблицу. Для презентации мне нужна общая сумма. Можешь добавить её внизу?»');
+      say(reportExample.text, { paragraphStyles: reportExample.paragraphStyles });
     } else {
       say(kind === 'example' ? '«На встрече ты показал расчёт на примере клиента. Команда сразу поняла, откуда взялась сумма». Это поддерживающая обратная связь.'
         : kind === 'summary' ? materials[material].description : 'Назови конкретный поступок, объясни, что из-за него произошло, и договорись с коллегой, что делать дальше.');
@@ -724,13 +724,7 @@ app.addEventListener('click', event => {
       const opener = state.opener && document.querySelector(state.opener);
       (opener || app.querySelector('.ai-trigger, .article-actions button'))?.focus({ preventScroll: true });
       break;
-    case 'prompt': setDraft(prompts[detail]); break;
-    case 'draft': {
-      const drafts = { description: 'Найди материал по ', instruction: 'Найди инструкцию по ', learning: 'Найди обучение по ', collection: 'Собери материалы по теме ', plan: 'Помоги составить план действий по ' };
-      setDraft(drafts[detail]);
-      break;
-    }
-    case 'adapt': submit(adaptationPrompts[detail], 'adaptation'); break;
+    case 'draft': setDraft(welcomeDrafts[detail]); break;
     case 'clear-query': renderedPage = null; state.query = ''; render({ target: '#local-search input' }); break;
     case 'toggle-user': {
       const text = document.getElementById('user-' + detail);
@@ -747,7 +741,6 @@ app.addEventListener('click', event => {
       document.querySelector('#composer-input').focus({ preventScroll: true });
       break;
     }
-    case 'quick': submit({ explain: 'Объясни проще', example: 'Покажи рабочий пример', practice: 'Дай упражнение' }[detail], detail); break;
     case 'goal': submit(detail === 'cause' ? 'Хочу научиться выяснять причину отказа' : 'Хочу лучше отвечать на возражения', 'recommend'); break;
     case 'repeat': requestReply('repeat', ''); break;
     case 'finish':

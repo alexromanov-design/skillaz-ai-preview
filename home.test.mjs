@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { adjacentDemo, getDemoGroup } from './demo-scenarios.js';
 import { shell, panel } from './views.js';
-import { searchReply, intentFor } from './model.js';
+import { searchReply, intentFor, welcomeDrafts, reportExample } from './model.js';
 import { requests } from './pages.js';
 import { enterPage } from './context.js';
 
@@ -62,4 +62,37 @@ test('Чат открывается поверх плеера, переход к
   const html = page('feedback',{panel:'<aside id="assistant-panel"></aside>'});
   assert.match(html, /class="lesson-copy"[^]*?page:quiz[^]*?<\/main>[^]*?id="assistant-panel"/);
   assert.doesNotMatch(html, /class="rail"|lesson-info|data-action="fold"/);
+});
+
+test('Все группы стартового экрана подставляют заготовки, в том числе при выбранном курсе', () => {
+  for (const context of [null, 'feedbackCourse', 'feedback', 'kbfile']) {
+    const html = panel({messages: [], hasAdaptation: true, context, pageMaterial: context}, {draft: ''});
+    const groups = html.split('class="welcome-groups"')[1].split('</section>')[0];
+    const actions = [...groups.matchAll(/data-action="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(actions.length, 12);
+    for (const action of actions) assert.match(action, /^draft:/);
+  }
+});
+
+test('Заготовки поиска и тьютора совпадают с макетами и оставляют пробел для продолжения', () => {
+  const html = panel({messages: []}, {draft: ''});
+  const drafts = [...html.matchAll(/data-action="draft:(\w+)"/g)].map(([,id]) => welcomeDrafts[id]);
+  assert.deepEqual(drafts, [
+    'Найди материал по ', 'Найди инструкцию по ', 'Найди обучение по ', 'Собери материалы по теме ',
+    'Объясни проще ', 'Покажи на рабочем примере ', 'Дай упражнение на ',
+    'Посоветуй обучение по ', 'Помоги составить план действий для '
+  ]);
+  assert.equal(intentFor('Покажи на рабочем примере как дать обратную связь', 'general'), 'example');
+});
+
+test('Два примера из отчёта сохраняют подзаголовки, курсив и общий вывод при анимации и после неё', () => {
+  const reply = {role:'assistant', ...reportExample};
+  for (const reveal of [undefined, new Set([reply])]) {
+    const html = panel({messages:[reply]}, {draft:'', reveal}).replace(/<\/?span[^>]*>/g, '');
+    assert.match(html, /<strong>В рабочем чате<\/strong>/);
+    assert.match(html, /<em>«Спасибо за отчёт![^<]+<\/em>/);
+    assert.match(html, /<strong>На встрече<\/strong>/);
+    assert.match(html, /<em>«Давай посмотрим[^<]+<\/em>/);
+    assert.match(html, /<p>В обоих случаях вы называете, чего не хватает в отчёте, и объясняете, зачем вам нужна сумма\.<\/p>/);
+  }
 });

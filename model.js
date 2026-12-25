@@ -138,6 +138,32 @@ export const adaptationPrompts = {
   goals: 'Сформируй цели для сотрудника'
 };
 
+export const welcomeDrafts = {
+  description: 'Найди материал по ',
+  instruction: 'Найди инструкцию по ',
+  learning: 'Найди обучение по ',
+  collection: 'Собери материалы по теме ',
+  explain: 'Объясни проще ',
+  example: 'Покажи на рабочем примере ',
+  practice: 'Дай упражнение на ',
+  recommend: 'Посоветуй обучение по ',
+  plan: 'Помоги составить план действий для ',
+  today: adaptationPrompts.today,
+  summary: adaptationPrompts.summary,
+  task: adaptationPrompts.task
+};
+
+export const reportExample = {
+  text: [
+    'В рабочем чате',
+    '«Спасибо за отчёт! Не вижу общей суммы. Добавишь её в последнюю строку? Тогда я смогу сразу перенести итог в презентацию».',
+    'На встрече',
+    '«Давай посмотрим на последнюю таблицу. Для презентации мне нужна общая сумма. Можешь добавить её внизу?»',
+    'В обоих случаях вы называете, чего не хватает в отчёте, и объясняете, зачем вам нужна сумма.'
+  ].join('\n\n'),
+  paragraphStyles: ['strong', 'em', 'strong', 'em']
+};
+
 export const exercise = {
   question: 'Покупатель не принёс чек, но назвал дату покупки. Что вы сделаете первым?',
   next: 'По дате нашлось несколько операций. Как уточните, какая покупка принадлежит клиенту?',
@@ -153,6 +179,7 @@ export function intentFor(input, mode, pending, material) {
   if (/другого магазин|старше.*год/.test(text)) return 'limited';
   if (/^(что делать|что дальше|помоги|найди материал|найди инструкцию)[?.! ]*$/.test(text)) return 'vague';
   if (/без чека|потерял чек/.test(text) && /как|что делать/.test(text) && !/найди/.test(text)) return 'answer';
+  if (/^покажи на рабочем примере/.test(text)) return 'example';
   if (/^(найди|покажи|собери).*?(инвентаризац|возврат|переговор)/.test(text)) return 'results';
   if (/адаптаци/.test(text)) return 'adaptation';
   if (/^(объясни|поясни)/.test(text)) return 'explain';
