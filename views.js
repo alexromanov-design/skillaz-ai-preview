@@ -1,11 +1,11 @@
-import { desktopMenu } from './sidebar.js?v=tutor-1';
+import { desktopMenu } from './sidebar.js?v=dialog-3';
 import { teamPage } from './team.js?v=menu-1';
-import { contextIcons } from './context.js?v=tutor-2';
-import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile } from './source-viewer.js?v=tutor-2';
-import { materials } from './model.js?v=tutor-2';
+import { contextIcons } from './context.js?v=dialog-3';
+import { documents, excerpt, sourceUrl, materialUrl, isKnowledgeFile } from './source-viewer.js?v=dialog-3';
+import { materials } from './model.js?v=dialog-3';
 
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { collection, knowledge, player, isPlayer, blocked, isKnowledge, feedback, returns, duration } from './pages.js?v=tutor-2';
+import { collection, knowledge, player, isPlayer, blocked, isKnowledge, feedback, returns, duration } from './pages.js?v=dialog-3';
 export { icon, button, escape };
 
 const nav = [
@@ -106,7 +106,7 @@ function course(page, fromList) {
         </div>
       </section>
       <aside class="course-summary">
-        <img class="course-detail-cover" src="assets/${team ? 'track-1.jpg' : isProgram ? 'track-0.jpg' : 'result-course-cover.png'}" alt="">
+        <img class="course-detail-cover" src="assets/${team ? 'track-1.webp' : isProgram ? 'track-0.webp' : 'result-course-cover.png'}" alt="">
         <div class="course-cta">${button(team ? 'Продолжить обучение' : 'Начать обучение', 'page:'+(team ? 'feedback' : rows[0]), { variant: 'primary' })}
         ${button('В избранное','favorite',{glyph:'favorite', iconOnly:true, pressed:false})}
         ${button('Скопировать ссылку','share',{glyph:'share-course', iconOnly:true})}</div>
@@ -183,7 +183,7 @@ export function shell(page, options) {
   </div>`;
 }
 
-const materialCovers = { feedbackCourse: 'track-1.jpg', negotiation: 'negotiation.png', negotiationProgram: 'negotiation-program.png', course: 'result-course-cover.png', program: 'result-program-cover.png' };
+const materialCovers = { feedbackCourse: 'track-1.webp', negotiation: 'negotiation.webp', negotiationProgram: 'negotiation-program.webp', course: 'result-course-cover.png', program: 'result-program-cover.png' };
 const materialGlyphs = {
   returnsMemo: 'result-file', coursefile: 'result-file', kbfile: 'result-file', pdf: 'result-file',
   longArticle: 'result-text-lines', feedback: 'result-text-lines', inventory: 'result-text-lines', rules: 'result-text-lines', article: 'result-text-lines', lesson: 'result-text-lines', followup: 'result-text-lines',

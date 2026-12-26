@@ -1,16 +1,16 @@
-import { examples, tutorReply } from './tutor.js?v=tutor-2';
-import { recommend, cases, caseLabels } from './recommendations.js?v=tutor-2';
-import { setupSidebar } from './sidebar.js?v=tutor-1';
+import { discussionMaterial, examples, tutorReply } from './tutor.js?v=dialog-3';
+import { recommend, cases, caseLabels } from './recommendations.js?v=dialog-3';
+import { setupSidebar } from './sidebar.js?v=dialog-3';
 import { setupTeam } from './team.js?v=menu-1';
-import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=tutor-2';
-import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=tutor-2';
+import { searchDraft, isKnowledgeFile, requests, isPlayer, blocked, feedback } from './pages.js?v=dialog-3';
+import { contextIcons, contextExamples, contextDraft, enterPage, removeContext, resolveLink, userTurn } from './context.js?v=dialog-3';
 import { setupComposer } from './composer.js?v=entries-1';
 import { attachScrollbar } from './chat-scrollbar.js';
-import { setFilePanel } from './source-viewer.js?v=tutor-2';
-import { setupSources } from './source-popovers.js?v=targets-1';
-import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=tutor-2';
-import { searchReply, limitedReply, loadingStatus, answerSources, welcomeDrafts, exampleReply, unavailableContent, exercise, feedbackFor, intentFor, materials, returnsSearchReply } from './model.js?v=tutor-2';
-import { panel, shell } from './views.js?v=tutor-2';
+import { setFilePanel } from './source-viewer.js?v=dialog-3';
+import { setupSources } from './source-popovers.js?v=dialog-3';
+import { scenarioPages, adjacentPage, entryPage, adjacentDemo, demoGroups, demos, getDemoGroup } from './demo-scenarios.js?v=dialog-3';
+import { searchReply, limitedReply, loadingStatus, answerSources, welcomeDrafts, exampleReply, unavailableContent, exercise, feedbackFor, intentFor, materials, returnsSearchReply } from './model.js?v=dialog-3';
+import { panel, shell } from './views.js?v=dialog-3';
 import { showSearchWhenReady } from './search-wait.js';
 import { normalizeSearchQuery } from './search-query.js';
 
@@ -549,7 +549,9 @@ function submit(value, forced, keepDraft = false) {
     return;
   }
   const link = resolveLink(text, location.href);
-  const material = link ?? chat.context;
+  const discussion = discussionMaterial(text, chat.context, previous);
+  const practice = /попробую сам|дай упражнение|потренир/i.test(text);
+  const material = link ?? (!forced && practice ? discussion : chat.context);
   const prepared = tutorReply(text, chat.context, previous, link, forced);
   if (prepared) {
     chat.pending = null;
@@ -561,7 +563,8 @@ function submit(value, forced, keepDraft = false) {
     } else requestReply(prepared.kind, text, prepared.tutorMaterial ?? material, prepared);
     return;
   }
-  const followUp = /а если чека нет/i.test(text) && chat.messages.some(turn => turn.steps || /возврат/i.test(turn.text));
+  const followUp = /а если (?:чека|его) нет/i.test(text) &&
+    (['article','lesson','course','program'].includes(discussion) || /возврат|чек/i.test(previous?.text));
   const linkIntent = link === undefined ? null : /упражнен|потренир/i.test(text) ? 'practice' : 'explain';
   const intent = intentFor(query, chat.mode, chat.pending, material, previous);
   const fileQuestion = intent !== 'example' && isKnowledgeFile(material) && !chat.pending &&
@@ -880,8 +883,6 @@ window.addEventListener('pagehide', () => {
 const hashPage = location.hash.slice(1);
 if (!previewFile && screens.includes(hashPage)) state.page = hashPage;
 if (['result-fragment','source-fragment','source-missing','source-amount'].includes(hashPage) && materials[state.page]) state.source = hashPage;
-updateHistory();
-render();
 
 const scenario = params.get('scenario') || 'home-icon';
 const sectionField = document.querySelector('#demo-section');
@@ -1021,7 +1022,12 @@ if (restored && !isKnowledgeFile(restored.page)) {
   updateHistory();
   render({focus:state.open});
   if (restored.request) requestReply(restored.request.kind, restored.request.text, restored.request.material, restored.request.prepared);
-} else if (params.has('scenario') && Object.hasOwn(demos, scenario)) startDemo(scenario);
+} else if (params.has('scenario') && Object.hasOwn(demos, scenario)) {
+  startDemo(scenario);
+} else {
+  updateHistory();
+  render();
+}
 if (previewFile && state.page === 'library') {
   app.querySelector('.knowledge article [data-material-preview="' + previewFile + '"]')?.click();
 }

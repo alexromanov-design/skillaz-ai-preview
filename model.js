@@ -1,4 +1,4 @@
-import { cases, learningMaterials } from './recommendations.js?v=tutor-2';
+import { cases, learningMaterials } from './recommendations.js?v=dialog-3';
 import { isReturnsMaterialExample } from './search-query.js';
 
 const returnsPath = ['Возвраты в магазине', 'Оформление возврата'];
@@ -208,17 +208,17 @@ function returnsExample(text, previous) {
     const price = 300;
     const saving = price * Number(discount[1]) / 100;
     const total = price - saving;
-    return 'Скидка составила ' + saving + ' ₽. Покупатель заплатил за кружку ' +
+    return { total: total + ' ₽', text: 'Скидка составила ' + saving + ' ₽. Покупатель заплатил за кружку ' +
       price + ' ₽ − ' + saving + ' ₽ = ' + total + ' ₽.\n\n' +
-      'Выберите в чеке только кружку. На экране должно быть ' + total + ' ₽, как в чеке после скидки.';
+      'Выберите в чеке только кружку. На экране должно быть ' + total + ' ₽, как в чеке после скидки.' };
   }
   if (/ещ[её] (один )?пример/i.test(text)) {
-    return 'Покупатель взял две одинаковые футболки по 800 ₽ и возвращает одну. Укажите в чеке количество 1 и проверьте сумму возврата — 800 ₽.';
+    return { total: '800 ₽', text: 'Покупатель взял две одинаковые футболки по 800 ₽ и возвращает одну. Укажите в чеке количество 1 и проверьте сумму возврата — 800 ₽.' };
   }
   if (previous?.exampleTopic === 'returns') {
-    return 'При частичном возврате выберите в чеке только кружку. Перед подтверждением проверьте сумму возврата — 300 ₽. Чайник за 2 000 ₽ остаётся у покупателя.';
+    return { total: '300 ₽', text: 'При частичном возврате выберите в чеке только кружку. Перед подтверждением проверьте сумму возврата — 300 ₽. Чайник за 2 000 ₽ остаётся у покупателя.' };
   }
-  return 'Допустим, покупатель купил кружку за 300 ₽ и чайник за 2 000 ₽. Вернуть хочет только кружку.\n\nВыберите в чеке кружку и сверьте сумму на экране с её ценой в чеке. На экране должно быть 300 ₽. Чайник остаётся у покупателя.';
+  return { total: '300 ₽', text: 'Допустим, покупатель купил кружку за 300 ₽ и чайник за 2 000 ₽. Вернуть хочет только кружку.\n\nВыберите в чеке кружку и сверьте сумму на экране с её ценой в чеке. На экране должно быть 300 ₽. Чайник остаётся у покупателя.' };
 }
 
 export function unavailableContent(material) {
@@ -256,7 +256,7 @@ export function exampleReply(text, material, previous) {
       if (!explicit && !previous?.exampleTopic) {
         return { exampleTopic, text: 'Покупатель помнит, что купил товар в субботу. Вы находите в кассе несколько покупок за этот день и уточняете сумму или товар.' };
       }
-      return { exampleTopic, text: returnsExample(text, previous) };
+      return { exampleTopic, ...returnsExample(text, previous) };
     default:
       return { exampleTopic, text: 'По какой теме привести пример? Можете описать ситуацию своими словами или прислать фрагмент материала.' };
   }

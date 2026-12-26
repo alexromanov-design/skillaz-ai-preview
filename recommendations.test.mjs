@@ -116,3 +116,11 @@ test('Если тема предыдущего примера неизвестн
   const request = ask('Что мне пройти, чтобы лучше в этом разобраться?', {exampleTopic:'unknown'});
   assert.match(request.text, /Чему вы хотите научиться/);
 });
+
+test('Другие формулировки продолжения сохраняют тему до конца выдачи', () => {
+  const first = ask(cases.start);
+  const next = ask('Что есть ещё?', first);
+  assert.deepEqual(next.ids, ['video','scorm']);
+  assert.match(ask('А что ещё есть?', next).text, /Других/);
+  assert.equal(ask('А можешь ещё проще?', first), undefined);
+});

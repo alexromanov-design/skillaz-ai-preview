@@ -1,6 +1,6 @@
 import { icon, button, escape } from './ui.js?v=entries-2';
-import { materials } from './model.js?v=tutor-2';
-import { documents, sourceBody, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=tutor-2';
+import { materials } from './model.js?v=dialog-3';
+import { documents, sourceBody, excerpt, knowledgeFiles, isKnowledgeFile } from './source-viewer.js?v=dialog-3';
 
 export const requests = {
   summary: ['Перескажи кратко', 'Перескажи кратко эту статью'],
@@ -37,7 +37,7 @@ function empty({ query, unassigned, reset = 'filter' }, library = false) {
 const tabs = ['Все','Программы курсов','Важно','Рекомендованные','Добавленные мной','Завершенные'];
 const stats = ['Обязательное обучение','В процессе','Скоро дедлайн','Просрочено'];
 const courses = ['course','program','feedbackCourse','negotiation','negotiationProgram','service'];
-const covers = ['result-course-cover.png','track-0.jpg','track-1.jpg','negotiation.png','negotiation-program.png','track-2.jpg'];
+const covers = ['result-course-cover.png','track-0.webp','track-1.webp','negotiation.webp','negotiation-program.webp','track-2.jpg'];
 const ratings = { course:4.9, feedbackCourse:4.7, negotiation:4.8, service:4.9, program:4.9, negotiationProgram:4.8 };
 function cards(ids) {
   return ids.map(id => {

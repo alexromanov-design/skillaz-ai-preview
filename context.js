@@ -1,4 +1,4 @@
-import { materials, returnsSearchReply, exercise } from './model.js?v=tutor-2';
+import { materials, returnsSearchReply, exercise } from './model.js?v=dialog-3';
 
 export const contextIcons = {
   strategy: 'file', talkVideo: 'video',

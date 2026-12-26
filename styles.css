@@ -1,11 +1,11 @@
 @font-face {
-  font-family: Inter; src: url("assets/Inter-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap;
+  font-family: Inter; src: url("assets/Inter-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap;
 }
 @font-face {
-  font-family: Inter; src: url("assets/Inter-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap;
+  font-family: Inter; src: url("assets/Inter-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap;
 }
 @font-face {
-  font-family: Inter; src: url("assets/Inter-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap;
+  font-family: Inter; src: url("assets/Inter-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap;
 }
 :root {
   --primary: #000; --secondary: #49545d; --muted: #768694;

@@ -42,7 +42,7 @@ export const learningMaterials = {
     ]
   },
   chinese: {
-    title: 'Китайский язык для начинающих', cover: 'track-0.jpg',
+    title: 'Китайский язык для начинающих', cover: 'track-0.webp',
     description: 'Вы освоите приветствия и научитесь представляться на китайском языке перед деловой встречей.',
     lessons: ['Звуки и тоны', 'Знакомство', 'Как представить компанию']
   },
@@ -56,7 +56,7 @@ export const learningMaterials = {
     ]
   },
   conflicts: {
-    title: 'Управление конфликтами в команде', cover: 'track-1.jpg',
+    title: 'Управление конфликтами в команде', cover: 'track-1.webp',
     description: 'За 45 минут на видеопримерах разберёте, как выявить причину конфликта и помочь коллегам договориться.',
     lessons: ['Как заметить конфликт', 'Разговор с каждой стороной', 'Общее решение']
   }
@@ -148,7 +148,7 @@ export function recommend(input, chat, available = () => true) {
   const wantsPlan = /помоги подготовиться|составь план|помоги составить план/.test(text);
   if (wantsPlan) return plan(named || last?.topic);
   const request = /посоветуй|порекомендуй|подбери|хочу (научиться|освоить|освежить|лучше|сократить)|что (мне )?(пройти|изучить|посоветуешь)|какое обучение|чему .*научиться|научиться|подходящее обучение/.test(text);
-  const more = /^(да[,.! ]|да$|покажи|другие|ещ[её]|а есть|есть ещ|что ещ|давай)/.test(text);
+  const more = /^(да[,.! ]|да$|покажи|другие|ещ[её]|а есть|есть ещ|(?:а )?что (?:есть )?ещ[её]|давай)/.test(text);
   const format = preference(text);
   const limit = text.match(/(?:до |не (?:более|дольше) |за |есть |только )?(\d+)\s*мин/);
   const level = /посложнее|продвинут/.test(text) ? 'advanced' : /попроще|начинающ/.test(text) ? 'basic' : null;
@@ -169,7 +169,7 @@ export function recommend(input, chat, available = () => true) {
 
   const refers = /эт(ом|от|ой|ому)|похож|по теме|в этом/.test(text);
   const fromExample = Object.hasOwn(topics, previous?.exampleTopic) && previous.exampleTopic;
-  const related = fromExample || last?.topic || contextTopic(previous?.ids?.[0]) || contextTopic(chat.context);
+  const related = fromExample || last?.topic || contextTopic(previous?.tutorMaterial) || contextTopic(previous?.ids?.[0]) || contextTopic(chat.context);
   const topic = named || (refers ? related : !request || change || more ? last?.topic : undefined);
   const same = Boolean(topic && topic === last?.topic && !goalLink);
   const selection = { topic, seen: same ? [...last.seen] : [] };

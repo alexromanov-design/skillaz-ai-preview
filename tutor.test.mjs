@@ -87,3 +87,84 @@ test('Запрос правила запускает поиск, а ответ �
   assert.equal(discount.fragment, 'amount');
   assert.equal(tutorReply('Я прочитал инструкцию, но не понял, почему при возврате учитывается скидка', 'article').kind, 'understand');
 });
+
+test('Явная тема и обсуждаемая часть важнее фонового курса', () => {
+  const part = tutorReply('Перескажи кратко инструкцию по возвратам', 'feedbackCourse');
+  assert.match(part.steps[0], /покупку/);
+  const fragment = tutorReply('Коротко расскажи про второй раздел', 'article');
+  const short = tutorReply('А теперь ещё короче', 'article', fragment);
+  assert.match(short.text, /товар/);
+  assert.doesNotMatch(short.text, /сумм|покупк/);
+  const lookup = tutorReply('Как найти покупку', 'course', tutorReply('Объясни проще весь курс', 'course'));
+  assert.match(tutorReply('А можешь ещё проще?', 'course', lookup).text, /дат/);
+});
+
+test('Пересказ сохраняет ограничения и сокращает текст из сообщения', () => {
+  const request = 'Сократи этот текст до трёх предложений';
+  const compact = tutorReply(request, 'article');
+  assert.equal(compact.text.split('. ').length, 3);
+  assert.match(compact.text, /скид/);
+  const input = request + '. Сначала найдите чек. Выберите товары для возврата. Проверьте сумму с учётом скидок. Отдайте чек.';
+  const sent = tutorReply(input, null, tutorReply('Оставь только главное', null));
+  assert.equal(sent.text.split('. ').length, 3);
+  assert.match(sent.text, /скидок/);
+  assert.match(sent.text, /отдайте чек/i);
+  assert.equal(sent.ids, undefined);
+});
+
+test('Свободное уточнение товара, скидка и упрощение примера', () => {
+  const items = tutorReply(examples.example.items[2], 'article');
+  for (const [q, amount] of [['чайник', /2.000/], ['кружку', /300/], ['оба', /2.300/]]) {
+    assert.match(tutorReply(q, 'article', items).text, amount);
+  }
+  const first = tutorReply('Покажи на рабочем примере возвратам', 'feedbackCourse');
+  const discount = tutorReply('А если скидка 20%?', 'feedbackCourse', first);
+  const simple = tutorReply('Объясни ещё проще', 'feedbackCourse', discount);
+  assert.match(simple.text, /240/);
+  assert.doesNotMatch(simple.text, /обратной связи/);
+});
+
+test('Пример развивает присланный фрагмент или статью по ссылке', () => {
+  const quote = tutorReply(examples.explain.fragment[2], null);
+  const example = tutorReply('Приведи пример из жизни', null, quote);
+  assert.match(example.text, /опоздал|встреч/i);
+  assert.equal(example.ids, undefined);
+  const linked = tutorReply(examples.explain.link[2], 'negotiation', null, 'feedback');
+  const detail = tutorReply('Расскажи подробнее про развивающую обратную связь', 'negotiation', linked);
+  assert.match(tutorReply('Приведи пример из жизни', 'negotiation', detail).text, /следующ|попробовать/);
+});
+
+test('Отказ от расширения поиска переживает промежуточный вопрос', () => {
+  const q = examples.understand.expand[2];
+  const prompt = tutorReply(examples.understand.scope[2], 'article');
+  const no = tutorReply('Нет, не надо', 'article', prompt);
+  const detail = tutorReply('Зачем проверять сумму возврата?', 'article', no);
+  const same = tutorReply(q, 'article', detail);
+  assert.equal(same.ids, undefined);
+  assert.equal(same.options, undefined);
+  assert.match(same.text, /не сказано/);
+  assert.deepEqual(tutorReply(q, 'article').ids, ['lesson']);
+});
+
+test('Упрощение не подменяет сумму возврата ценой оставшегося товара и не приписывает расчёт статье', () => {
+  const first = tutorReply('Покажи пример возврата', 'feedbackCourse');
+  const repeated = tutorReply('Покажи пример возврата', 'feedbackCourse', first);
+  const simpler = tutorReply('Объясни ещё проще', 'feedbackCourse', repeated);
+  assert.match(simpler.text, /300/);
+  assert.equal(simpler.ids, undefined);
+});
+
+test('Пересказ по присланной расшифровке сохраняет цель, бюджет и договорённость', () => {
+  const video = tutorReply(examples.tutor.video[2], 'talkVideo');
+  const text = 'На встрече спросите о цели клиента. Уточните бюджет. В конце согласуйте время следующей встречи.';
+  const reply = tutorReply(text, 'talkVideo', video);
+  assert.ok(reply.text.length < text.length);
+  assert.match(reply.text, /цел.*бюджет.*встреч/);
+  assert.equal(reply.ids, undefined);
+});
+
+test('Двоеточие в адресе материала не начинает присланный текст', () => {
+  const reply = tutorReply('Перескажи статью https://example.com/feedback', 'negotiation', null, 'feedback');
+  assert.equal(reply.tutorMaterial, 'feedback');
+  assert.deepEqual(reply.ids, ['feedback']);
+});
